@@ -1,0 +1,30 @@
+# Gitee Go 流水线
+#
+# 说明：Gitee Go 的流水线字段随控制台模板略有差异，首次启用时请在
+# Gitee 仓库 → 流水线 里对照模板核对一次。
+# 真正的门禁逻辑在 scripts/ci.sh —— 本文件只做"拉起脚本"，
+# 所以即使平台字段要微调，门禁规则也不会出现两份。
+version: 1.0
+name: ci
+displayName: 质量门禁
+triggers:
+  push:
+    branches:
+      include:
+        - master
+stages:
+  - stage:
+      name: gate
+      displayName: 检查与测试
+      steps:
+        - step: run@1
+          name: ci
+          displayName: 运行 scripts/ci.sh
+          stepParam:
+            script: |
+              set -e
+              # 依赖只认 uv.lock
+              curl -LsSf https://astral.sh/uv/install.sh | sh
+              export PATH="$HOME/.local/bin:$PATH"
+              uv sync --frozen --all-groups
+              uv run --frozen bash scripts/ci.sh

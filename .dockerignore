@@ -1,0 +1,28 @@
+# 构建上下文瘦身：这些要么会在镜像里重建，要么是本地运行产物
+.git
+.gitignore
+.venv
+logs
+data
+*.log
+
+# 前端依赖与产物（镜像内由 node 阶段重建）
+web/node_modules
+web/dist
+web/tsconfig.tsbuildinfo
+
+# 测试与文档不进运行镜像
+tests
+docs
+*.md
+!README.md
+
+# 本地环境文件绝不进镜像（密钥）
+.env
+.env.*
+!.env.example
+
+__pycache__
+*.pyc
+.ruff_cache
+.pytest_cache

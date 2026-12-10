@@ -1,0 +1,37 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+data/
+*.log
+reset.log
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.idea/
+dist/
+node_modules/
+
+# 构建/测试产物（每次 build 都会变，不该入库）
+*.tsbuildinfo
+htmlcov/
+.coverage
+logs/
+.env.compose-test
+backups/
+
+# 凭据加密备份：绝不能进 git（见 scripts/backup_secrets.py）
+*.eapbak
+*.eapbak.*
+
+# 专栏/星球运营内容：含定价、分销与转化策略，本仓库为公开仓库，不入库。
+# 需要版本管理请放独立私有仓库。
+docs/planet/
+
+# 本地 Agent 工作数据与性能采样产物（不入库）
+.workbuddy/
+.edge_prof_narrow/

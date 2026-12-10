@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>企业 AI 平台</title>
+    <style>
+      /* 首屏加载样式必须内联：此刻 CSS 还没下载，外链样式等于没有 */
+      :root { color-scheme: light dark; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+        background: #ffffff;
+        color: #0b0f14;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0b0f14; color: #e6edf5; }
+      }
+      #root { height: 100%; }
+
+      /* 应用挂载后会被 React 替换掉，所以这里只服务于"JS 还没跑起来"的那一段 */
+      #boot {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        user-select: none;
+      }
+      #boot .mark {
+        width: 44px; height: 44px; border-radius: 12px;
+        display: grid; place-items: center;
+        font-size: 15px; font-weight: 600; letter-spacing: .5px;
+        background: #2563eb; color: #fff;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, .28);
+      }
+      #boot .title { font-size: 14px; font-weight: 600; letter-spacing: .3px; }
+      #boot .bar {
+        width: 132px; height: 3px; border-radius: 999px; overflow: hidden;
+        background: rgba(128, 148, 172, .22);
+      }
+      #boot .bar > i {
+        display: block; width: 40%; height: 100%; border-radius: 999px;
+        background: #2563eb;
+        animation: slide 1.15s ease-in-out infinite;
+      }
+      @keyframes slide {
+        0%   { transform: translateX(-110%); }
+        100% { transform: translateX(320%); }
+      }
+      #boot .hint { font-size: 11.5px; opacity: .55; }
+      #boot .slow { font-size: 11.5px; color: #d97706; display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot">
+        <div class="mark">EAP</div>
+        <div class="title">企业 AI 平台</div>
+        <div class="bar"><i></i></div>
+        <div class="hint">正在加载界面…</div>
+        <div class="slow" id="boot-slow">网络较慢，仍在加载…</div>
+      </div>
+    </div>
+    <script>
+      // 慢网提示 + 兜底：隧道/弱网下最糟的体验是"白屏且不知道在等什么"
+      setTimeout(function () {
+        var el = document.getElementById("boot-slow");
+        if (el) el.style.display = "block";
+      }, 3000);
+      setTimeout(function () {
+        var el = document.getElementById("boot-slow");
+        if (el && document.getElementById("boot")) {
+          el.textContent = "加载超时，请检查网络后刷新页面";
+          el.style.color = "#dc2626";
+        }
+      }, 15000);
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

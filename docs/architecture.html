@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>企业 AI 平台 · 系统架构 v0.62.0</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #111823; --panel2: #0e141d;
+    --line: #223044; --text: #dbe6f0; --muted: #7d8fa3; --dim: #55677c;
+    --input: #38bdf8; --gov: #f472b6; --exec: #34d399; --cap: #a78bfa;
+    --ext: #94a3b8; --obs: #fbbf24; --warn: #fb923c; --gap: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 26px 26px 34px; }
+  header { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 4px; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0; letter-spacing: .3px; }
+  .sub { font-size: 11.5px; color: var(--muted); }
+  .chips { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 2px 9px; background: var(--panel2); }
+  .chip b { color: var(--text); font-weight: 500; }
+  svg { display: block; width: 100%; height: auto; margin-top: 10px; }
+  .box-title { font-size: 12px; font-weight: 500; fill: var(--text); }
+  .box-sub { font-size: 9.5px; fill: var(--muted); }
+  .box-gap { font-size: 9px; fill: var(--warn); }
+  .band-label { font-size: 10.5px; fill: var(--dim); letter-spacing: 1.5px; }
+  .band-num { font-size: 10px; fill: var(--dim); }
+  .arrow-label { font-size: 9.5px; fill: var(--dim); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px;
+    font-size: 10.5px; color: var(--muted); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card h3 { margin: 0 0 7px; font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .card p { margin: 0; font-size: 10.5px; line-height: 1.7; color: var(--muted); }
+  .card b { color: var(--text); font-weight: 500; }
+  .ok { color: #34d399; } .no { color: #fb923c; } .todo { color: #64748b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>企业 AI 平台 · 系统架构</h1>
+  <p style="font-family:monospace;font-size:11px;color:#94a3b8">新：含规划分区的蓝图见 <a href="architecture-blueprint.html" style="color:#22d3ee">architecture-blueprint.html</a>（v0.63.0）</p>
+      <div class="sub">v0.47.3 · 2026-10-30 · 单机部署（Windows 任务计划守护 6 个服务）</div>
+    </div>
+    <div class="chips">
+      <span class="chip">业务表 <b>36</b></span>
+      <span class="chip">路由 <b>137</b></span>
+      <span class="chip">测试 <b>331</b></span>
+      <span class="chip">工具 <b>3</b></span>
+      <span class="chip">模型 <b>5</b></span>
+    </div>
+  </header>
+
+  <svg viewBox="0 0 1520 1260" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#3b4f68" />
+      </marker>
+      <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#6b7c91" />
+      </marker>
+    </defs>
+
+    <!-- ============ 左侧主链路 ============ -->
+
+    <!-- ① 入口层 -->
+    <text class="band-num" x="40" y="86">①</text>
+    <text class="band-label" x="58" y="86">入口层 · 所有 AI 调用从这里进来</text>
+
+    <g>
+      <rect x="40" y="96" width="178" height="66" rx="7" fill="#0f1d29" stroke="#2563eb" />
+      <text class="box-title" x="56" y="120">网页控制台</text>
+      <text class="box-sub" x="56" y="136">chat / 任务 / 管理</text>
+      <text class="box-sub" x="56" y="150">:9000 同源</text>
+    </g>
+    <g>
+      <rect x="230" y="96" width="178" height="66" rx="7" fill="#0f1d29" stroke="#2563eb" />
+      <text class="box-title" x="246" y="120">OpenAI 兼容</text>
+      <text class="box-sub" x="246" y="136">/v1/chat/completions</text>
+      <text class="box-sub" x="246" y="150">Cursor / Cline / Dify</text>
+    </g>
+    <g>
+      <rect x="420" y="96" width="178" height="66" rx="7" fill="#0f1d29" stroke="#2563eb" />
+      <text class="box-title" x="436" y="120">Anthropic 兼容</text>
+      <text class="box-sub" x="436" y="136">/v1/messages</text>
+      <text class="box-sub" x="436" y="150">Claude Code</text>
+    </g>
+    <g>
+      <rect x="610" y="96" width="178" height="66" rx="7" fill="#0f1d29" stroke="#2563eb" />
+      <text class="box-title" x="626" y="120">MCP 客户端</text>
+      <text class="box-sub" x="626" y="136">/mcp · 工具网关入口</text>
+      <text class="box-sub" x="626" y="150">外部 Agent 调用</text>
+    </g>
+    <g>
+      <rect x="800" y="96" width="178" height="66" rx="7" fill="#0f1d29" stroke="#2563eb" />
+      <text class="box-title" x="816" y="120">OTLP 上报</text>
+      <text class="box-sub" x="816" y="136">/v1/traces</text>
+      <text class="box-sub" x="816" y="150">Dify Phoenix 链路</text>
+    </g>
+
+    <!-- ①→② -->
+    <path d="M510,162 L510,206 L490,206 L510,224 L530,206 L510,206" fill="#3b4f68" />
+    <text class="arrow-label" x="540" y="200">全部调用必经治理层（无旁路）</text>
+
+    <!-- ② 治理层 -->
+    <text class="band-num" x="40" y="246">②</text>
+    <text class="band-label" x="58" y="246">治理层 · 拦得住 / 算得清 / 查得到</text>
+
+    <g>
+      <rect x="40" y="256" width="148" height="66" rx="7" fill="#241826" stroke="#be185d" />
+      <text class="box-title" x="54" y="280">认证与 RBAC</text>
+      <text class="box-sub" x="54" y="296">JWT · 钉钉扫码</text>
+      <text class="box-sub" x="54" y="310">:9001</text>
+    </g>
+    <g>
+      <rect x="198" y="256" width="148" height="66" rx="7" fill="#241826" stroke="#be185d" />
+      <text class="box-title" x="212" y="280">配额</text>
+      <text class="box-sub" x="212" y="296">厂商级 / 个人级</text>
+      <text class="box-sub" x="212" y="310">超额 429</text>
+    </g>
+    <g>
+      <rect x="356" y="256" width="148" height="66" rx="7" fill="#241826" stroke="#be185d" />
+      <text class="box-title" x="370" y="280">审计留痕</text>
+      <text class="box-sub" x="370" y="296">tool.call / 配置变更</text>
+      <text class="box-sub" x="370" y="310">只增不改</text>
+    </g>
+    <g>
+      <rect x="514" y="256" width="148" height="66" rx="7" fill="#241826" stroke="#be185d" />
+      <text class="box-title" x="528" y="280">内容留存</text>
+      <text class="box-sub" x="528" y="296">脱敏 · 截断标记</text>
+      <text class="box-sub" x="528" y="310">admin:trace:content</text>
+    </g>
+    <g>
+      <rect x="672" y="256" width="148" height="66" rx="7" fill="#241826" stroke="#be185d" />
+      <text class="box-title" x="686" y="280">弹性层</text>
+      <text class="box-sub" x="686" y="296">舱壁/熔断/重试/降级</text>
+      <text class="box-sub" x="686" y="310">界面 5 秒生效</text>
+    </g>
+    <g>
+      <rect x="830" y="256" width="148" height="66" rx="7" fill="#2a1d12" stroke="#c2410c" />
+      <text class="box-title" x="844" y="280">成本结算</text>
+      <text class="box-sub" x="844" y="296">单价分段 · 写入时结算</text>
+      <text class="box-gap" x="844" y="310">未配价 = 记 0</text>
+    </g>
+
+    <!-- ②→③ -->
+    <path d="M510,322 L510,366 L490,366 L510,384 L530,366 L510,366" fill="#3b4f68" />
+    <text class="arrow-label" x="540" y="360">通过后按能力路由</text>
+
+    <!-- ③ 执行层 -->
+    <text class="band-num" x="40" y="406">③</text>
+    <text class="band-label" x="58" y="406">执行层 · 谁在干、用什么模型、能碰哪些工具</text>
+
+    <g>
+      <rect x="40" y="416" width="224" height="74" rx="7" fill="#0f2320" stroke="#047857" />
+      <text class="box-title" x="56" y="440">编排（多 Agent）</text>
+      <text class="box-sub" x="56" y="456">Planner → Delegate → Review</text>
+      <text class="box-sub" x="56" y="470">运行时读「已发布版本快照」</text>
+      <text class="box-sub" x="56" y="484">runs · run_steps · rationale</text>
+    </g>
+    <g>
+      <rect x="278" y="416" width="224" height="74" rx="7" fill="#0f2320" stroke="#047857" />
+      <text class="box-title" x="294" y="440">会话与上下文</text>
+      <text class="box-sub" x="294" y="456">最近 20 条滚动上下文</text>
+      <text class="box-sub" x="294" y="470">软删（archived）</text>
+      <text class="box-sub" x="294" y="484">长期记忆 / 摘要压缩：未做</text>
+    </g>
+    <g>
+      <rect x="516" y="416" width="224" height="74" rx="7" fill="#0f2320" stroke="#047857" />
+      <text class="box-title" x="532" y="440">模型路由</text>
+      <text class="box-sub" x="532" y="456">5 个模型 / 3 个厂商</text>
+      <text class="box-sub" x="532" y="470">订阅校验 + 降级</text>
+      <text class="box-sub" x="532" y="484">token 与金额计量</text>
+    </g>
+    <g>
+      <rect x="754" y="416" width="224" height="74" rx="7" fill="#0f2320" stroke="#047857" />
+      <text class="box-title" x="770" y="440">MCP 工具网关</text>
+      <text class="box-sub" x="770" y="456">:9002 · 风险分级 fail-closed</text>
+      <text class="box-sub" x="770" y="470">写操作需审批（proposals）</text>
+      <text class="box-sub" x="770" y="484">3 个工具在线</text>
+    </g>
+
+    <!-- ③→④ -->
+    <path d="M510,490 L510,528 L490,528 L510,546 L530,528 L510,528" fill="#3b4f68" />
+    <text class="arrow-label" x="540" y="524">能力层：知识 / 流程 / 工具</text>
+
+    <!-- ④ 能力层（新增） -->
+    <text class="band-num" x="40" y="568">④</text>
+    <text class="band-label" x="58" y="568">能力层 · 平台自己的知识，和下游的流程</text>
+
+    <g>
+      <rect x="40" y="578" width="302" height="106" rx="7" fill="#1b1633" stroke="#6d28d9" />
+      <text class="box-title" x="56" y="602">知识库（RAG）:9006</text>
+      <text class="box-sub" x="56" y="619">库 → 文档 → 切片（带标题路径）</text>
+      <text class="box-sub" x="56" y="634">中文全文 ngram + 向量补召回</text>
+      <text class="box-sub" x="56" y="649">三种模式：fulltext / hybrid / vector</text>
+      <text class="box-sub" x="56" y="664">文档级 ACL · 检索日志与分析</text>
+      <text class="box-gap" x="56" y="678">真实数据：2 库 / 9 片 / 12 次检索</text>
+    </g>
+    <g>
+      <rect x="358" y="578" width="302" height="106" rx="7" fill="#1b1633" stroke="#6d28d9" />
+      <text class="box-title" x="374" y="602">工作流（Dify）:9005</text>
+      <text class="box-sub" x="374" y="619">一个工作流 = 一个工具</text>
+      <text class="box-sub" x="374" y="634">目录同步 → dify.wf_*</text>
+      <text class="box-sub" x="374" y="649">节点级链路回填到本地</text>
+      <text class="box-gap" x="374" y="664">在线 2 个工作流</text>
+      <text class="box-sub" x="374" y="678">下游 Dify 1.9.1 :10000</text>
+    </g>
+    <g>
+      <rect x="676" y="578" width="302" height="106" rx="7" fill="#1b1633" stroke="#6d28d9" />
+      <text class="box-title" x="692" y="602">工具集（对外可见）</text>
+      <text class="box-sub" x="692" y="619">kb.search · dify.wf_1203df</text>
+      <text class="box-sub" x="692" y="634">dify.wf_a28bb1</text>
+      <text class="box-gap" x="692" y="649">白名单不匹配 → 显式告警步骤</text>
+      <text class="box-sub" x="692" y="664">每次调用单独成步（含理由）</text>
+      <text class="box-sub" x="692" y="678">入参 / 返回 / 耗时 / 成败</text>
+    </g>
+
+    <!-- ④→⑤ -->
+    <path d="M510,684 L510,722 L490,722 L510,740 L530,722 L510,722" fill="#3b4f68" />
+    <text class="arrow-label" x="540" y="718">只调对外 API / 连接串，不改对方代码</text>
+
+    <!-- ⑤ 外部系统 -->
+    <text class="band-num" x="40" y="762">⑤</text>
+    <text class="band-label" x="58" y="762">外部系统 · 平台不碰它们的库和代码</text>
+
+    <g>
+      <rect x="40" y="772" width="178" height="72" rx="7" fill="#141b22" stroke="#475569" />
+      <text class="box-title" x="56" y="796">IFS 适配器</text>
+      <text class="box-sub" x="56" y="812">:9004 → IFS :8082</text>
+      <text class="box-sub" x="56" y="826">订单/备货/供应商查询</text>
+    </g>
+    <g>
+      <rect x="230" y="772" width="178" height="72" rx="7" fill="#141b22" stroke="#475569" />
+      <text class="box-title" x="246" y="796">Dify</text>
+      <text class="box-sub" x="246" y="812">:10000 · 11 容器</text>
+      <text class="box-sub" x="246" y="826">模型经平台网关计费</text>
+    </g>
+    <g>
+      <rect x="420" y="772" width="178" height="72" rx="7" fill="#141b22" stroke="#475569" />
+      <text class="box-title" x="436" y="796">模型厂商</text>
+      <text class="box-sub" x="436" y="812">DeepSeek · GLM(模型网关)</text>
+      <text class="box-sub" x="436" y="826">百炼 embedding 1024 维</text>
+    </g>
+    <g>
+      <rect x="610" y="772" width="178" height="72" rx="7" fill="#141b22" stroke="#475569" />
+      <text class="box-title" x="626" y="796">向量库（可选）</text>
+      <text class="box-sub" x="626" y="812">Qdrant 兼容 REST</text>
+      <text class="box-sub" x="626" y="826">仅 vector 模式使用</text>
+    </g>
+    <g>
+      <rect x="800" y="772" width="178" height="72" rx="7" fill="#141b22" stroke="#475569" />
+      <text class="box-title" x="816" y="796">MySQL :3306</text>
+      <text class="box-sub" x="816" y="812">36 张 cx_eap_ 表</text>
+      <text class="box-sub" x="816" y="826">ngram 全文索引</text>
+    </g>
+
+    <!-- 主链路 → 右侧观测 -->
+    <path d="M978,452 H1006" stroke="#6b7c91" stroke-dasharray="4 3" marker-end="url(#ad)" />
+    <text class="arrow-label" x="986" y="444" text-anchor="end">埋点</text>
+
+    <!-- ============ 右侧：证据链 / 观测 / 运维 / 缺口 ============ -->
+
+    <!-- ⑥ 证据链 -->
+    <text class="band-label" x="1010" y="86">⑥ 证据链 · 六段（当前 5/6）</text>
+    <g>
+      <rect x="1010" y="96" width="470" height="188" rx="8" fill="#1a1408" stroke="#b45309" />
+      <text class="box-sub" x="1026" y="118">给定一条回答，能倒查到它怎么被做出来的</text>
+
+      <text class="box-sub" x="1026" y="140" fill="#34d399">① 谁问的</text>
+      <text class="box-sub" x="1090" y="140">sessions · JWT · audit_logs</text>
+
+      <text class="box-sub" x="1026" y="160" fill="#34d399">② 哪一版</text>
+      <text class="box-sub" x="1090" y="160">agent_versions（5 版）+ runs.agent_versions</text>
+
+      <text class="box-sub" x="1026" y="180" fill="#34d399">③ 调了什么</text>
+      <text class="box-sub" x="1090" y="180">run_steps：入参 / 返回 / 耗时 / 成败</text>
+
+      <text class="box-sub" x="1026" y="200" fill="#34d399">④ 为什么</text>
+      <text class="box-sub" x="1090" y="200">run_steps.rationale（提取，不生成）</text>
+
+      <text class="box-sub" x="1026" y="220" fill="#34d399">⑤ 花了多少</text>
+      <text class="box-sub" x="1090" y="220">llm_usage.cost + model_prices（需配价）</text>
+
+      <text class="box-sub" x="1026" y="240" fill="#fb923c">⑥ 结果如何</text>
+      <text class="box-sub" x="1090" y="240">用户反馈 / 重问检测：未做</text>
+
+      <line x1="1026" y1="252" x2="1464" y2="252" stroke="#3f2f14" />
+      <text class="box-gap" x="1026" y="270">缺口：没有反馈 → 只能知道"答了"，不知道"答对没"</text>
+    </g>
+
+    <!-- ⑦ 观测 -->
+    <text class="band-label" x="1010" y="316">⑦ 观测 · 读时聚合，不建 trace 表</text>
+    <g>
+      <rect x="1010" y="326" width="470" height="150" rx="8" fill="#1a1608" stroke="#a16207" />
+      <text class="box-sub" x="1026" y="348">链路四层</text>
+      <text class="box-sub" x="1100" y="348">应用 / 模型 / 执行 / 会话 · 事实表聚合</text>
+
+      <text class="box-sub" x="1026" y="368">用量</text>
+      <text class="box-sub" x="1100" y="368">510 次 · 88.0M tokens</text>
+
+      <text class="box-sub" x="1026" y="388">成本</text>
+      <text class="box-sub" x="1100" y="388">单价分段 · 单位成本 = 总额 / 成功任务</text>
+      <text class="box-gap" x="1100" y="404">未配价的调用记 0，界面显式提示</text>
+
+      <text class="box-sub" x="1026" y="424">检索分析</text>
+      <text class="box-sub" x="1100" y="424">命中率 · 零命中问法（该补哪份文档）</text>
+
+      <text class="box-sub" x="1026" y="444">指标出口</text>
+      <text class="box-sub" x="1100" y="444">Prometheus /metrics</text>
+      <text class="box-gap" x="1026" y="462">缺口：无监控页、无告警工单（阈值→钉钉未接）</text>
+    </g>
+
+    <!-- ⑧ 运维 -->
+    <text class="band-label" x="1010" y="508">⑧ 运维 · 单机，不做过重的东西</text>
+    <g>
+      <rect x="1010" y="518" width="470" height="132" rx="8" fill="#0e1a1c" stroke="#0f766e" />
+      <text class="box-sub" x="1026" y="540">守护</text>
+      <text class="box-sub" x="1070" y="540">任务计划 EAP-Platform · 6 服务 · 6–8s 自愈</text>
+
+      <text class="box-sub" x="1026" y="560">备份</text>
+      <text class="box-sub" x="1070" y="560">每日 03:00 · 37 表 + .env + data/ · 保留 14 天</text>
+
+      <text class="box-sub" x="1026" y="580">巡检</text>
+      <text class="box-sub" x="1070" y="580">逻辑外键孤儿 · block / warn 两档</text>
+
+      <text class="box-sub" x="1026" y="600">门禁</text>
+      <text class="box-sub" x="1070" y="600">331 tests · ruff · check_schema · alembic check</text>
+
+      <text class="box-sub" x="1026" y="620">镜像</text>
+      <text class="box-sub" x="1070" y="620">多阶段 Dockerfile + compose（本地未推仓库）</text>
+
+      <text class="box-gap" x="1026" y="640">明确不做：异地备份 / 微服务拆分 / 多副本</text>
+    </g>
+
+    <!-- ⑨ 缺口 -->
+    <text class="band-label" x="1010" y="686">⑨ 明确的缺口（不是隐藏项）</text>
+    <g>
+      <rect x="1010" y="696" width="470" height="148" rx="8" fill="#161a20" stroke="#475569" stroke-dasharray="5 4" />
+      <text class="box-gap" x="1026" y="718">⑥ 反馈闭环（点赞/踩 + 重问检测）</text>
+      <text class="box-gap" x="1026" y="738">长期记忆 / 上下文摘要压缩</text>
+      <text class="box-gap" x="1026" y="758">写操作审批闭环（proposals 0 行 → 写工具 409）</text>
+      <text class="box-gap" x="1026" y="778">预算告警（月成本超阈值 → 钉钉）</text>
+      <text class="box-gap" x="1026" y="798">缓存命中/峰谷四档计价（当前两列，成本是上限）</text>
+      <text class="box-gap" x="1026" y="818">data_domain 部门映射（现在是半个功能）</text>
+      <text class="box-gap" x="1026" y="838">弱口令治理（用户裁定：对外前必须做）</text>
+    </g>
+  </svg>
+
+  <div class="legend">
+    <span><i style="background:#2563eb"></i>入口</span>
+    <span><i style="background:#be185d"></i>治理（必经）</span>
+    <span><i style="background:#047857"></i>执行</span>
+    <span><i style="background:#6d28d9"></i>能力</span>
+    <span><i style="background:#475569"></i>外部系统</span>
+    <span><i style="background:#a16207"></i>观测</span>
+    <span><i style="background:#0f766e"></i>运维</span>
+    <span style="color:#fb923c">橙字 = 缺口 / 约束</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>这一版新增的三条腿</h3>
+      <p>
+        <b>知识库</b>：库→文档→切片三层，中文 ngram + 向量补召回，三种检索模式可按库切换，<b>全文模式零 token</b>。<br />
+        <b>版本</b>：Agent 快照不可变、发布/回滚/对比；运行时<b>只读已发布快照</b>，历史可复现。<br />
+        <b>金额</b>：单价按生效时间分段，<b>写入时结算</b>；未配价记 0 并在界面显式提示。
+      </p>
+    </div>
+    <div class="card">
+      <h3>为什么这么分层</h3>
+      <p>
+        入口 → 治理 → 执行 → 能力 → 外部，<b>箭头只有一个方向</b>：治理层无法被绕过（除 OTLP 只写链路）。
+        能力层向下只调对外 API，<b>不连对方库、不改对方代码</b>——这是"能在别家公司落地"的前提。
+      </p>
+    </div>
+    <div class="card">
+      <h3>看图就能发现的问题</h3>
+      <p>
+        右下角七个缺口里，<b>反馈闭环</b>和<b>预算告警</b>最要紧：前者让"答得对不对"变成数据，
+        后者让"正在烧钱"能在事前知道而不是月底看账单。
+      </p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

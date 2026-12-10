@@ -1,0 +1,192 @@
+# 企业 Agent 平台 · 一键起（MySQL + Redis + 5 个服务）
+#
+# 用法：
+#   cp .env.docker.example .env   # 填 3 个值：SECRET_KEY / 模型 Key
+#   docker compose up -d          # 首次会构建镜像（约 3-5 分钟）
+#   curl http://localhost:9000/healthz
+#
+# 说明：
+#   * 只有平台网关 9000 对外，其余服务只在 compose 网络内互通
+#   * migrate 是一次性任务：跑 Alembic 迁移 + 种子（含演示账号，企业可后删）
+#   * EAP_ENVIRONMENT 默认 staging：prod 会强制要求 Redis/OTel/IFS/JWT 等 8 项配置，
+#     首次落地填不全就起不来。确认清单齐了再改成 prod（见 docs/DEPLOY-DOCKER.md）
+
+name: eap
+
+x-env: &env
+  EAP_ENVIRONMENT: ${EAP_ENVIRONMENT:-staging}
+  EAP_DB__DIALECT: mysql
+  EAP_DB__HOST: mysql
+  EAP_DB__PORT: "3306"
+  EAP_DB__USER: root
+  EAP_DB__PASSWORD: ${MYSQL_ROOT_PASSWORD:-eap_root_pw_change_me}
+  EAP_DB__NAME: eap
+  EAP_DB__AUTO_CREATE: "false"
+  EAP_REDIS__URL: redis://redis:6379/0
+  # 服务间地址：容器名而不是 127.0.0.1
+  EAP_URLS__AUTH: http://auth:9001
+  EAP_URLS__MCP: http://mcp:9002
+  EAP_URLS__IFS: http://ifs:9004
+  EAP_URLS__DIFY: http://dify:9005
+  EAP_DIFY__CATALOG_URL: http://platform:9000/v1/internal/dify/apps
+  # staging/prod 必须配 OTel 出口（否则启动就报"等于没有观测"）。
+  # 首次落地用 console（打到容器日志）；接了 Jaeger/OTLP 再换 OTLP_ENDPOINT。
+  EAP_OTEL__CONSOLE: "true"
+  EAP_SECURITY__SECRET_KEY: ${EAP_SECURITY__SECRET_KEY:?请先在 .env 里设置 EAP_SECURITY__SECRET_KEY（32+ 位随机串）}
+
+# 只在一个服务上声明 build：镜像由它构建一次，其余服务复用同一 tag。
+# 若每个服务都写 build，compose 会并发构建同名镜像 → "image ... already exists"
+x-service: &service
+  image: eap-platform:${EAP_VERSION:-latest}
+  # 配置文件可换：企业可以 EAP_ENV_FILE=prod.env 指定自己的那份。
+  # 默认 .env；不存在也不报错（全部靠下面的 environment 兜底）。
+  env_file:
+    - path: ${EAP_ENV_FILE:-.env}
+      required: false
+  environment: *env
+  restart: unless-stopped
+  networks: [eap]
+
+services:
+  mysql:
+    image: mysql:8.0
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-eap_root_pw_change_me}
+      MYSQL_DATABASE: eap
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./deploy/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-eap_root_pw_change_me}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+    networks: [eap]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [eap]
+
+  # 一次性任务：迁移 + 种子（演示账号会建出来，企业可 later 用 scripts/clean_demo.py 删）
+  migrate:
+    <<: *service
+    environment:
+      <<: *env
+      # 新库要带演示账号（企业试用完可删，见 scripts/clean_demo.py）；
+      # 生产环境默认禁止 seed，这里显式放行。
+      EAP_SEED_ALLOW_PROD: "1"
+    command: >
+      sh -c "alembic upgrade head && python -m eap.db.seed && python -m eap.chat.catalog_sync"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+
+  auth:
+    <<: *service
+    command: ["python", "-m", "uvicorn", "eap.auth_service.app:app", "--host", "0.0.0.0", "--port", "9001"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9001/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  mcp:
+    <<: *service
+    command: ["python", "-m", "uvicorn", "eap.mcp_gateway.app:app", "--host", "0.0.0.0", "--port", "9002"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9002/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  ifs:
+    <<: *service
+    command: ["python", "-m", "uvicorn", "eap.servers.ifs.app:app", "--host", "0.0.0.0", "--port", "9004"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9004/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  dify:
+    <<: *service
+    command: ["python", "-m", "uvicorn", "eap.servers.dify.app:app", "--host", "0.0.0.0", "--port", "9005"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9005/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+
+  # 知识库 MCP 适配器：模型通过 kb.search 查内部资料
+  kb:
+    <<: *service
+    command: ["python", "-m", "uvicorn", "eap.servers.kb.app:app", "--host", "0.0.0.0", "--port", "9006"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9006/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  platform:
+    <<: *service
+    build:
+      context: .
+    command: ["python", "-m", "uvicorn", "eap.platform_gateway.app:app", "--host", "0.0.0.0", "--port", "9000"]
+    ports:
+      - "${EAP_HTTP_PORT:-9000}:9000"
+    depends_on:
+      auth:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+      ifs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:9000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  mysql-data:
+  redis-data:
+
+networks:
+  eap:
+    driver: bridge

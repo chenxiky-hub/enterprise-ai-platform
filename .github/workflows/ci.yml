@@ -1,0 +1,52 @@
+name: CI
+
+# 门禁逻辑只有一份：scripts/ci.sh。
+# 本文件只负责"装环境 + 调脚本"，这样本地/任何 CI 的行为完全一致。
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: 质量门禁
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 依赖只认 uv.lock（单一来源），不用 requirements.txt 再抄一份
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: 安装依赖（按 lock 精确复现）
+        run: uv sync --frozen --all-groups
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: 安装前端依赖
+        run: cd web && pnpm install --frozen-lockfile
+
+      - name: 运行质量门禁
+        run: uv run --frozen bash scripts/ci.sh

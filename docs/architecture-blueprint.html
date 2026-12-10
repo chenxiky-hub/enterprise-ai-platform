@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>企业 AI 平台 · 架构蓝图 v0.63.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#020617; --line:#1e293b; --fg:#e2e8f0; --muted:#94a3b8; --green:#34d399; --amber:#fbbf24; --rose:#fb7185; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:"JetBrains Mono",ui-monospace,monospace; padding:26px 22px 36px; }
+  .wrap { max-width:1720px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:12px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--green); animation:pulse 2.4s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)} 70%{box-shadow:0 0 0 10px rgba(52,211,153,0)} 100%{box-shadow:0 0 0 0 rgba(52,211,153,0)} }
+  h1 { font-size:17px; font-weight:600; margin:0; }
+  .sub { color:var(--muted); font-size:11px; margin:6px 0 16px 21px; }
+  .card-svg { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:rgba(15,23,42,.55); }
+  .card h3 { margin:0 0 8px; font-size:12px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .cd { width:7px; height:7px; border-radius:50%; }
+  .c1 { background:var(--green); } .c2 { background:var(--amber); } .c3 { background:var(--rose); }
+  ul { margin:0; padding-left:14px; } li { font-size:10.5px; line-height:1.9; color:var(--muted); }
+  li b { color:var(--fg); font-weight:500; }
+  footer { color:#475569; font-size:9.5px; margin-top:16px; display:flex; justify-content:space-between; }
+</style></head>
+<body><div class="wrap">
+  <header><span class="dot"></span><h1>企业 AI 平台 · 架构蓝图</h1></header>
+  <p class="sub">模型 · 知识 · 工具 · 智能体统一治理　｜　实线=已上线，虚线=规划中　｜　对齐 docs/TECH-DEBT.md</p>
+  <div class="card-svg"><svg viewBox="0 0 1680 1264" width="100%" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+  </pattern>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+  </marker>
+  <marker id="arrowf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/>
+  </marker>
+</defs>
+<rect width="1680" height="1264" fill="#020617"/>
+<rect width="1680" height="1264" fill="url(#grid)"/>
+<rect x="40" y="62" width="1180" height="108" rx="12" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+<text x="54" y="54" fill="#475569" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">① 入口 · ENTRY</text>
+<rect x="56" y="92" width="218" height="58" rx="6" fill="#0f172a"/>
+<rect x="56" y="92" width="218" height="58" rx="6" fill="rgba(8,51,68,0.40)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="68" y="112" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">浏览器 SPA :9000</text>
+<text x="68" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">14 视图 · 懒加载 · ErrorBoundary</text>
+<rect x="286" y="92" width="218" height="58" rx="6" fill="#0f172a"/>
+<rect x="286" y="92" width="218" height="58" rx="6" fill="rgba(8,51,68,0.40)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="298" y="112" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">OpenAI 兼容 /chat/completions</text>
+<text x="298" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">Cursor / Cline 自拼路径</text>
+<rect x="516" y="92" width="218" height="58" rx="6" fill="#0f172a"/>
+<rect x="516" y="92" width="218" height="58" rx="6" fill="rgba(8,51,68,0.40)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="528" y="112" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">Anthropic /v1/messages</text>
+<text x="528" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">Claude Code 接入</text>
+<rect x="746" y="92" width="218" height="58" rx="6" fill="#0f172a"/>
+<rect x="746" y="92" width="218" height="58" rx="6" fill="rgba(8,51,68,0.40)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="758" y="112" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">MCP 客户端</text>
+<text x="758" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">tools/list · tools/call</text>
+<rect x="976" y="92" width="218" height="58" rx="6" fill="#0f172a"/>
+<rect x="976" y="92" width="218" height="58" rx="6" fill="rgba(8,51,68,0.40)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="988" y="112" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">OTLP 外部 span</text>
+<text x="988" y="138" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">Dify traceparent 注入</text>
+<rect x="40" y="210" width="1180" height="92" rx="12" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+<text x="54" y="202" fill="#475569" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">② 网关 · GATEWAY</text>
+<rect x="56" y="236" width="1148" height="50" rx="6" fill="#0f172a"/>
+<rect x="56" y="236" width="1148" height="50" rx="6" fill="rgba(15,118,110,0.35)" stroke="#2dd4bf" stroke-width="1.5"/>
+<text x="68" y="256" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">platform_gateway :9000 · 117 端点 / 5,823 行</text>
+<text x="68" y="274" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">20 个 include_router · SSE 流式 · 静态分层缓存 · RBAC 依赖注入</text>
+<rect x="40" y="338" width="1180" height="104" rx="12" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+<text x="54" y="330" fill="#475569" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">③ 服务 · SERVICES</text>
+<rect x="56" y="364" width="218" height="62" rx="6" fill="#0f172a"/>
+<rect x="56" y="364" width="218" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="68" y="384" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">auth_service :9001</text>
+<text x="68" y="414" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">密码 / 钉钉扫码 / 令牌</text>
+<rect x="286" y="364" width="218" height="62" rx="6" fill="#0f172a"/>
+<rect x="286" y="364" width="218" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="298" y="384" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">mcp_gateway :9002</text>
+<text x="298" y="414" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">注册表 · 风险 · 写审批</text>
+<rect x="516" y="364" width="218" height="62" rx="6" fill="#0f172a"/>
+<rect x="516" y="364" width="218" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="528" y="384" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">ifs_adapter :9004</text>
+<text x="528" y="414" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">IFS MCP → 只读工具</text>
+<rect x="746" y="364" width="218" height="62" rx="6" fill="#0f172a"/>
+<rect x="746" y="364" width="218" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="758" y="384" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">dify_adapter :9005</text>
+<text x="758" y="414" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">Dify 工作流</text>
+<rect x="976" y="364" width="218" height="62" rx="6" fill="#0f172a"/>
+<rect x="976" y="364" width="218" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="988" y="384" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">kb_mcp :9006</text>
+<text x="988" y="414" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">知识库检索</text>
+<rect x="40" y="478" width="1180" height="166" rx="12" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+<text x="54" y="470" fill="#475569" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">④ 能力 · CAPABILITIES</text>
+<rect x="56" y="502" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="56" y="502" width="276" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="68" y="522" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">chat</text>
+<text x="68" y="552" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">会话 · 上下文 · 工具回填</text>
+<rect x="344" y="502" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="344" y="502" width="276" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="356" y="522" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">orchestrator</text>
+<text x="356" y="552" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">Planner → 角色 Agent → 复核</text>
+<rect x="632" y="502" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="632" y="502" width="276" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="644" y="522" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">kb</text>
+<text x="644" y="552" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">三模式检索 · ACL · 旁路日志</text>
+<rect x="920" y="502" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="920" y="502" width="276" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="932" y="522" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">mcp registry + guard</text>
+<text x="932" y="552" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">并发发现 · 失败冷却 · fail-closed</text>
+<rect x="56" y="580" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="56" y="580" width="276" height="62" rx="6" fill="rgba(136,19,55,0.40)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="68" y="600" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">approvals</text>
+<text x="68" y="630" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">申请 → 审批 → 生效 → 留痕</text>
+<rect x="275.6" y="587" width="48.400000000000006" height="14" rx="3" fill="none" stroke="#fb7185" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="280.6" y="597" fill="#fb7185" font-size="8" font-family="JetBrains Mono, monospace">v0.51+</text>
+<rect x="344" y="580" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="344" y="580" width="276" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="356" y="600" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">observability</text>
+<text x="356" y="630" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">链路四层 · 用量 · 成本 · 审计</text>
+<rect x="632" y="580" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="632" y="580" width="276" height="62" rx="6" fill="rgba(136,19,55,0.40)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="644" y="600" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">security / rbac</text>
+<text x="644" y="630" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">角色 ∪ 用户直授（含到期）</text>
+<rect x="920" y="580" width="276" height="62" rx="6" fill="#0f172a"/>
+<rect x="920" y="580" width="276" height="62" rx="6" fill="rgba(6,78,59,0.40)" stroke="#34d399" stroke-width="1.5"/>
+<text x="932" y="600" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">dingtalk</text>
+<text x="932" y="630" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">组织同步 · 扫码登录</text>
+<rect x="40" y="678" width="1180" height="116" rx="12" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+<text x="54" y="670" fill="#475569" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">⑤ 数据 · DATA</text>
+<rect x="56" y="706" width="1148" height="72" rx="6" fill="#0f172a"/>
+<rect x="56" y="706" width="1148" height="72" rx="6" fill="rgba(76,29,149,0.40)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="68" y="726" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">MySQL :3306 · cx_eap_* 37 张业务表</text>
+<text x="68" y="766" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">身份权限 12 · 执行会话 7 · 模型集成 5 · 观测事实 5 · 知识 3 · 治理 5　｜　单库多服务：边界靠约定，不靠库</text>
+<rect x="1260" y="62" width="380" height="732" rx="12" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="8,4" opacity="0.5"/>
+<text x="1274" y="54" fill="#94a3b8" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">⑥ 外部系统 · EXTERNAL</text>
+<rect x="1276" y="92" width="348" height="62" rx="6" fill="#0f172a"/>
+<rect x="1276" y="92" width="348" height="62" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1288" y="112" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">IFS :8082</text>
+<text x="1288" y="142" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">MCP 控制层 3 工具（只读）</text>
+<rect x="1276" y="230" width="348" height="62" rx="6" fill="#0f172a"/>
+<rect x="1276" y="230" width="348" height="62" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1288" y="250" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">Dify :10000</text>
+<text x="1288" y="280" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">11 容器 · 工作流 2</text>
+<rect x="1276" y="368" width="348" height="62" rx="6" fill="#0f172a"/>
+<rect x="1276" y="368" width="348" height="62" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1288" y="388" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">钉钉开放平台</text>
+<text x="1288" y="418" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">扫码 · 通讯录（IP 白名单）</text>
+<rect x="1276" y="506" width="348" height="62" rx="6" fill="#0f172a"/>
+<rect x="1276" y="506" width="348" height="62" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1288" y="526" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">模型厂商</text>
+<text x="1288" y="556" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">DeepSeek / GLM / 阿里百炼</text>
+<rect x="1276" y="644" width="348" height="62" rx="6" fill="#0f172a"/>
+<rect x="1276" y="644" width="348" height="62" rx="6" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1288" y="664" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">模型网关</text>
+<text x="1288" y="694" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">统一模型路由</text>
+<rect x="40" y="828" width="1600" height="300" rx="12" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="10,5" opacity="0.5"/>
+<text x="54" y="820" fill="#fbbf24" font-size="9" letter-spacing="1.2" font-family="JetBrains Mono, monospace">⑦ 蓝图 · 规划中（对齐 docs/TECH-DEBT.md）</text>
+<rect x="60" y="862" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="60" y="862" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="72" y="882" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">apps 维度治理</text>
+<text x="72" y="916" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">cx_eap_apps + Key 带 app_id + 配额归因</text>
+<rect x="358.0" y="869" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="363.0" y="879" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">待决定 TD-072</text>
+<rect x="456" y="862" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="456" y="862" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="468" y="882" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">能力目录 /v1/catalog</text>
+<text x="468" y="916" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">模型/工具/知识/工作流契约 + 版本</text>
+<rect x="754.0" y="869" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="759.0" y="879" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">待决定 TD-073</text>
+<rect x="852" y="862" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="852" y="862" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="864" y="882" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">反馈闭环 ⑥</text>
+<text x="864" y="916" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">点赞/踩 + 重问检测 → 哪类答不好</text>
+<rect x="1150.0" y="869" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="1155.0" y="879" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">待决定 TD-020</text>
+<rect x="1248" y="862" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="1248" y="862" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="1260" y="882" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">data_scope 推广</text>
+<text x="1260" y="916" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">知识库 / 会话 / 用量按部门可见</text>
+<rect x="1546.0" y="869" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="1551.0" y="879" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">待决定 TD-003</text>
+<rect x="60" y="978" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="60" y="978" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="72" y="998" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">配额告警推钉钉</text>
+<text x="72" y="1032" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">超阈自动推送，不靠人盯</text>
+<rect x="358.0" y="985" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="363.0" y="995" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">已排期 TD-024</text>
+<rect x="456" y="978" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="456" y="978" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="468" y="998" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">useResource 统一</text>
+<text x="468" y="1032" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">列表页统一 stale / 序号 / 重试</text>
+<rect x="754.0" y="985" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="759.0" y="995" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">已排期 TD-059</text>
+<rect x="852" y="978" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="852" y="978" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="864" y="998" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">写操作真机验证</text>
+<text x="864" y="1032" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">接第一个写工具时必须重验</text>
+<rect x="1150.0" y="985" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="1155.0" y="995" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">已排期 TD-021</text>
+<rect x="1248" y="978" width="380" height="66" rx="6" fill="#0f172a"/>
+<rect x="1248" y="978" width="380" height="66" rx="6" fill="rgba(120,53,15,0.22)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text x="1260" y="998" fill="#e2e8f0" font-size="12" font-family="JetBrains Mono, monospace">多副本 / 异地备份</text>
+<text x="1260" y="1032" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">≥10 人日常使用才做</text>
+<rect x="1546.0" y="985" width="74.0" height="14" rx="3" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="1551.0" y="995" fill="#fbbf24" font-size="8" font-family="JetBrains Mono, monospace">触发式 TD-011</text>
+<line x1="165.0" y1="150" x2="165.0" y2="236" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="395.0" y1="150" x2="395.0" y2="236" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="625.0" y1="150" x2="625.0" y2="236" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="855.0" y1="150" x2="855.0" y2="236" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1085.0" y1="150" x2="1085.0" y2="236" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="630" y1="286" x2="630" y2="364" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="165.0" y1="426" x2="165.0" y2="502" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="395.0" y1="426" x2="395.0" y2="502" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="625.0" y1="426" x2="625.0" y2="502" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="855.0" y1="426" x2="855.0" y2="502" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="1085.0" y1="426" x2="1085.0" y2="502" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="630" y1="644" x2="630" y2="706" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="200" y1="564" x2="1276" y2="123" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="476" y1="642" x2="1276" y2="193" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+<line x1="630" y1="794" x2="630" y2="828" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrowf)"/>
+<line x1="60" y1="1160" x2="1620" y2="1160" stroke="#1e293b" stroke-width="1"/>
+<rect x="60" y="1176" width="16" height="10" rx="2" fill="rgba(15,23,42,0.9)" stroke="#34d399" stroke-width="1.2"/>
+<text x="84" y="1185" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">已上线</text>
+<rect x="210" y="1176" width="16" height="10" rx="2" fill="rgba(15,23,42,0.9)" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="6,4"/>
+<text x="234" y="1185" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">规划中（虚线）</text>
+<rect x="360" y="1176" width="16" height="10" rx="2" fill="rgba(15,23,42,0.9)" stroke="#94a3b8" stroke-width="1.2"/>
+<text x="384" y="1185" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">外部系统</text>
+<rect x="510" y="1176" width="16" height="10" rx="2" fill="rgba(15,23,42,0.9)" stroke="#fb7185" stroke-width="1.2"/>
+<text x="534" y="1185" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">安全 / 治理</text>
+<rect x="660" y="1176" width="16" height="10" rx="2" fill="rgba(15,23,42,0.9)" stroke="#a78bfa" stroke-width="1.2"/>
+<text x="684" y="1185" fill="#94a3b8" font-size="9" font-family="JetBrains Mono, monospace">数据</text>
+<text x="1620" y="1185" text-anchor="end" fill="#475569" font-size="8" font-family="JetBrains Mono, monospace">v0.63.0 · 坐标由脚本计算 · 数据来自代码与 TECH-DEBT</text>
+</svg></div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3><span class="cd c1"></span>现状（已上线）</h3>
+      <ul>
+        <li>6 服务 + Dify（11 容器）· 117 端点 · 37 张表</li>
+        <li>四层链路 · 成本按当时单价结算 · 审计双写</li>
+        <li>审批闭环：申请 → 审批 → 用户级授权 → 到期失效</li>
+        <li>写操作审批：绑入参指纹、一次性消费</li>
+        <li>366 测试 · ruff clean · 技术债 40 条有校验</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="cd c2"></span>规划（已排期 / 待决定）</h3>
+      <ul>
+        <li><b>apps 维度</b>：没有它，说不出"谁在用、用多少"</li>
+        <li><b>/v1/catalog</b>：能力目录 + 契约版本，别人才敢接</li>
+        <li><b>反馈闭环 ⑥</b>：证据链最后一段，也是优化依据</li>
+        <li><b>data_scope 推广</b>：目前只有审批列表真的生效</li>
+        <li><b>配额告警推钉钉</b> · useResource 统一 · 写操作真机</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="cd c3"></span>边界与取舍（避免误读）</h3>
+      <ul>
+        <li><b>单库多服务</b>：边界靠约定，不靠数据库隔离</li>
+        <li><b>读时聚合</b>：不建 trace 表，事实表不加级联外键</li>
+        <li><b>不叫中台</b>：复用未被验证，门槛见 TD-071~073</li>
+        <li><b>不做</b>：微服务拆分 / 多副本 / 异地（触发式）</li>
+        <li><b>网关只判定不写业务</b>：写审批是例外，已记账</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer><span>企业 AI 平台 · 架构蓝图</span><span>v0.63.0 · 2026-10-31 · 坐标由脚本计算，非手绘示意</span></footer>
+</div></body></html>

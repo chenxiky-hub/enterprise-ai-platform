@@ -1,0 +1,21 @@
+{
+  "summary": {
+    "strong_hit_rate": 0.9142857142857143,
+    "any_hit_rate": 0.9142857142857143,
+    "mrr": 0.7630208333333334,
+    "positive_strong": 0.92,
+    "boundary_strong": 0.9,
+    "negative_leak": 0.0,
+    "adversarial_leak": 0.0,
+    "acl_leak": 0.0,
+    "latency_p50_ms": 9.9,
+    "latency_p95_ms": 25.7,
+    "total": 50,
+    "ran_at": "2026-11-03T05:37:56+00:00",
+    "dataset": "kb_retrieval_v1.yaml",
+    "bases": {
+      "private": "kb_88cf7a4cd93f4b8d",
+      "main": "kb_9f372f3ec2164e0e"
+    }
+  }
+}

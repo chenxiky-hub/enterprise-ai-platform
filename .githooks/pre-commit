@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# 快速门禁：只跑 ruff + pytest（约 30 秒），拦住"格式/单测坏了"的提交。
+# 完整门禁仍由 CI 跑（含迁移往返、前端构建）。
+#
+# 启用：make hooks-install
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+exec bash scripts/ci.sh --fast

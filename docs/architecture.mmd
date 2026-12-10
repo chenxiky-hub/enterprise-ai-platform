@@ -1,0 +1,112 @@
+%% 依据 composer_2026-10-22_07-28-33-957_c3c0ad.svg 还原（44 条边 / 35 个节点）
+%% 该 SVG 由 Mermaid flowchart 渲染，边 id 形如 L_Source_Target_0，拓扑即由此重建
+flowchart TB
+  User["企业用户<br/>采购 / 计划 / 仓储 / 运营 / 管理员"]
+
+  subgraph 身份["统一身份与权限中心"]
+    Ding["钉钉登录 / 原业务系统 SSO"]
+    IAM["统一身份与权限中心<br/>用户、部门、角色、组织、数据范围<br/>RBAC + 数据权限"]
+  end
+
+  subgraph 平台["企业级 Agent 平台"]
+    Registry["Agent 工具 / 知识库注册中心<br/>可见性与授权策略"]
+    Gateway["Agent 平台网关<br/>会话、限流、请求上下文、traceId"]
+
+    subgraph 编排["Agent 编排层"]
+      Router["总控 Agent<br/>意图识别、路由、权限上下文"]
+      Graph["LangGraph<br/>状态机、任务编排、人工确认"]
+      Purchase["采购智能助手"]
+      Inventory["库存运营助手"]
+      Warehouse["仓储助手"]
+      OtherAgent["其他业务 Agent"]
+    end
+
+    subgraph RAG["共享 RAG 知识服务"]
+      KnowledgeApi["知识检索服务<br/>权限过滤、召回、重排、引用溯源"]
+      Docs["采购制度、SOP、ERP 手册<br/>供应商规则、历史案例"]
+      Milvus["Milvus 向量数据库<br/>按知识域 / 组织 / 角色隔离"]
+    end
+
+    subgraph 工具["MCP 工具治理层"]
+      MCPGateway["MCP Gateway<br/>工具授权、参数校验、限流、审计"]
+      IFSMCP["IFS MCP Server"]
+      SRMMCP["SRM MCP Server"]
+      OMSMCP["OMS MCP Server"]
+      WMSMCP["WMS MCP Server"]
+      OtherMCP["其他系统 MCP Server"]
+    end
+
+    subgraph 模型["模型服务与降级中心"]
+      ModelGateway["模型网关<br/>模型配置、预算、配额、内容脱敏"]
+      Primary["主模型厂商"]
+      Backup["备用模型 / 备用厂商"]
+      Local["私有化模型 / 规则引擎降级"]
+    end
+  end
+
+  subgraph 业务["现有业务与数据系统"]
+    IFS["IFS<br/>备货需求、PR、PO、库存"]
+    SRM["SRM<br/>供应商、报价、送货、入库"]
+    OMS["OMS<br/>订单、销量、活动需求"]
+    WMS["WMS<br/>收货、质检、上架、库容"]
+    API["API Platform<br/>电商平台与第三方接口"]
+  end
+
+  subgraph 观测["监控、审计与评测中心"]
+    Trace["全链路追踪<br/>traceId / spanId / 对话耗时"]
+    OTel["OpenTelemetry Collector"]
+    Audit["用户审计<br/>用户、Agent、模型、MCP、知识库、工具"]
+    Observe["技术监控与告警<br/>可用率、P95/P99、错误率、限流、降级"]
+    Eval["评测中心<br/>路由正确率、工具选择、RAG 命中、采纳率"]
+    Dashboard["Grafana / 审计检索平台"]
+  end
+
+  User --> Ding
+  Ding --> IAM
+  IAM --> Gateway
+  IAM --> 编排
+  IAM --> KnowledgeApi
+  IAM --> MCPGateway
+  Registry --> Gateway
+  Gateway --> Router
+  Gateway --> Audit
+  Router --> Graph
+  Graph --> Purchase
+  Graph --> Inventory
+  Graph --> Warehouse
+  Graph --> OtherAgent
+  Graph --> MCPGateway
+  Graph --> KnowledgeApi
+  Graph --> ModelGateway
+  编排 --> Trace
+
+  ModelGateway --> Primary
+  ModelGateway --> Backup
+  ModelGateway --> Audit
+  ModelGateway --> Observe
+  Backup -->|故障切换| Local
+  Local -->|继续不可用| Backup
+
+  MCPGateway --> IFSMCP
+  MCPGateway --> SRMMCP
+  MCPGateway --> OMSMCP
+  MCPGateway --> WMSMCP
+  MCPGateway --> OtherMCP
+  MCPGateway --> Audit
+  MCPGateway --> Observe
+  IFSMCP --> IFS
+  SRMMCP --> SRM
+  OMSMCP --> OMS
+  WMSMCP --> WMS
+  OtherMCP --> API
+
+  KnowledgeApi --> Milvus
+  Docs --> KnowledgeApi
+  KnowledgeApi --> Audit
+  KnowledgeApi --> Observe
+
+  Trace --> OTel
+  Audit --> OTel
+  Observe --> OTel
+  Eval --> Dashboard
+  OTel --> Dashboard

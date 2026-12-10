@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 设计令牌：与参考界面（HiMarket）同源 —— shadcn 命名 + 中性灰 + 蓝 #2563eb 强调 */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+  }
+
+  * { @apply border-border; }
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+  }
+}
+
+/* 滚动条：细、低调 */
+@layer utilities {
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 8px; }
+}
+
+/* markdown 正文 */
+.md :where(p) { @apply my-2 leading-7; }
+.md :where(h1,h2,h3) { @apply font-semibold mt-4 mb-2; }
+.md :where(ul) { @apply list-disc pl-5 my-2; }
+.md :where(ol) { @apply list-decimal pl-5 my-2; }
+.md :where(code) { @apply rounded bg-secondary px-1 py-0.5 text-[13px] font-mono; }
+.md :where(pre) { @apply rounded-md bg-[#0d0f12] text-[#e6edf3] p-3 overflow-auto my-3 text-[13px]; }
+.md :where(pre code) { @apply bg-transparent p-0 text-inherit; }
+.md :where(table) { @apply my-3 w-full border-collapse text-[13px]; }
+.md :where(th,td) { @apply border border-border px-2 py-1 text-left; }
+.md :where(a) { @apply text-brand underline underline-offset-2; }
+
+
+/* 水印：打印/另存 PDF 时保留并加深 —— 纸质件更需要归属标识 */
+@media print {
+  .eap-watermark {
+    display: block !important;
+    opacity: 0.55;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

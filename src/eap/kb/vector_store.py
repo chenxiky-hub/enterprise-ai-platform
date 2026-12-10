@@ -87,9 +87,7 @@ class QdrantStore:
             return
         url = f"{self.cfg.base_url.rstrip('/')}/collections/{self.cfg.collection}/points?wait=true"
         body = {
-            "points": [
-                {"id": point_id(p["chunk_id"]), "vector": p["vector"], "payload": p["payload"]} for p in points
-            ]
+            "points": [{"id": point_id(p["chunk_id"]), "vector": p["vector"], "payload": p["payload"]} for p in points]
         }
         async with httpx.AsyncClient(timeout=self.cfg.timeout_s) as http:
             r = await http.put(url, headers=self._headers(), json=body)
@@ -189,9 +187,7 @@ async def save_store(session: Any, settings: Any, values: dict[str, Any], actor:
 
     if "api_key" in values:
         raw = str(values.pop("api_key") or "").strip()
-        current["api_key_ct"] = (
-            SecretBox(settings.security.secret_key.get_secret_value()).encrypt(raw) if raw else ""
-        )
+        current["api_key_ct"] = SecretBox(settings.security.secret_key.get_secret_value()).encrypt(raw) if raw else ""
     current.update(values)
 
     if row is None:

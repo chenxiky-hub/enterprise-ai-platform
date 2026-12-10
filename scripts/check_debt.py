@@ -61,7 +61,7 @@ def main() -> int:
     problems: list[str] = []
     seen: dict[str, int] = {}
     counts: dict[str, int] = {}
-    due: list[tuple[str, str]] = []   # (ID, 复查日期) 已到期
+    due: list[tuple[str, str]] = []  # (ID, 复查日期) 已到期
     today = dt.date.today()
 
     for row in parse_rows(text):

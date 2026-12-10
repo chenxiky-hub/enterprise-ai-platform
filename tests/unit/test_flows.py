@@ -142,6 +142,7 @@ async def test_failure_propagates_as_skipped() -> None:
         ],
     }
     runner = FlowRunner({"agent": ok, "join": ok})
+
     # 只为 a 注入失败
     async def a_fail(node, upstream, run_input, ctx):
         if node["id"] == "a":

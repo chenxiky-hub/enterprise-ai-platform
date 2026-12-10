@@ -45,9 +45,7 @@ def test_get_routes_do_not_require_write() -> None:
                         continue
                     bad.append(f"{key} 要求 {perm}")
 
-    assert not bad, (
-        "读接口不能用写权限（会变成\"有菜单但页面空白\"）：\n" + "\n".join(bad)
-    )
+    assert not bad, '读接口不能用写权限（会变成"有菜单但页面空白"）：\n' + "\n".join(bad)
 
 
 def test_allowlist_is_not_stale() -> None:

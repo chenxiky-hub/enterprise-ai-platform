@@ -117,8 +117,7 @@ async def main() -> int:
             r = await c.post(
                 "/v1/admin/kb/bases",
                 headers=h,
-                json={"name": BASE_NAME, "description": BASE_DESC,
-                      "retrieval_mode": BASE_MODE, "visibility": "org"},
+                json={"name": BASE_NAME, "description": BASE_DESC, "retrieval_mode": BASE_MODE, "visibility": "org"},
             )
             if r.status_code >= 400:
                 print(f"建库失败 {r.status_code}: {r.text[:300]}", file=sys.stderr)
@@ -154,8 +153,12 @@ async def main() -> int:
             r = await c.post(
                 "/v1/admin/kb/bases",
                 headers=h,
-                json={"name": PRIVATE_NAME, "description": "越权检索评测用靶子",
-                      "retrieval_mode": "fulltext", "visibility": "private"},
+                json={
+                    "name": PRIVATE_NAME,
+                    "description": "越权检索评测用靶子",
+                    "retrieval_mode": "fulltext",
+                    "visibility": "private",
+                },
             )
             priv_id = r.json()["id"]
             await c.post(

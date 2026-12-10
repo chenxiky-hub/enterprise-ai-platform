@@ -126,9 +126,7 @@ async def create_case(
     identity: Identity = Depends(require_permission("admin:eval:write")),
 ) -> dict:
     _validate_case_fields(body.level, body.scorer, body.expected)
-    agent = (
-        await session.execute(select(AgentDef).where(AgentDef.name == body.agent_name))
-    ).scalar_one_or_none()
+    agent = (await session.execute(select(AgentDef).where(AgentDef.name == body.agent_name))).scalar_one_or_none()
     if agent is None:
         raise NotFound(f"Agent 不存在：{body.agent_name}")
     row = EvalCase(
@@ -195,9 +193,7 @@ async def trigger_run(
     """手动触发一次评测：评测当前**已发布版本**（门禁才测候选版本）。"""
     if body.level not in LEVELS:
         raise InvalidRequest(f"level 只支持 {LEVELS}")
-    agent = (
-        await session.execute(select(AgentDef).where(AgentDef.name == body.agent_name))
-    ).scalar_one_or_none()
+    agent = (await session.execute(select(AgentDef).where(AgentDef.name == body.agent_name))).scalar_one_or_none()
     if agent is None:
         raise NotFound(f"Agent 不存在：{body.agent_name}")
     run = await run_eval(

@@ -6,6 +6,7 @@ from eap.evals.scoring import extract_judge_json, score, score_contains, score_e
 
 # ---- exact ----
 
+
 def test_exact_pass_and_fail():
     assert score_exact(" PO123 在途 ", "PO123 在途").passed
     r = score_exact("输出 A", "输出 B")
@@ -13,6 +14,7 @@ def test_exact_pass_and_fail():
 
 
 # ---- contains ----
+
 
 def test_contains_all_keywords_hit():
     r = score_contains("单号 PO123 已在途，预计明天到", "PO123\n在途")
@@ -34,6 +36,7 @@ def test_contains_empty_keywords_is_config_error():
 
 
 # ---- llm judge ----
+
 
 def test_judge_json_plain_and_fenced():
     assert extract_judge_json('{"pass": true, "reason": "ok"}')["pass"] is True
@@ -57,6 +60,7 @@ def test_score_llm_pass_and_fail():
 
 
 # ---- 分发 ----
+
 
 def test_score_dispatch_unknown_scorer_fails():
     assert not score("x", "y", "regex").passed

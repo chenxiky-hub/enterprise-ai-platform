@@ -189,7 +189,7 @@ def main() -> int:
         path = shoot(spec, tok, browser, profile, out_dir, a.mask)
         size = path.stat().st_size if path.exists() else 0
         flag = "ok " if size > 20000 else "小 "
-        print(f"{flag}{spec['file']:28} {size/1024:6.1f} KB  {spec['caption']}")
+        print(f"{flag}{spec['file']:28} {size / 1024:6.1f} KB  {spec['caption']}")
     return 0
 
 

@@ -162,10 +162,14 @@ async def my_votes(
     if not ids:
         return {"items": []}
     rows = (
-        await session.execute(
-            select(Feedback).where(Feedback.user_id == identity.user_id, Feedback.message_id.in_(ids))
+        (
+            await session.execute(
+                select(Feedback).where(Feedback.user_id == identity.user_id, Feedback.message_id.in_(ids))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {"items": [{"message_id": r.message_id, "rating": r.rating, "reason": r.reason} for r in rows]}
 
 
@@ -260,8 +264,7 @@ async def feedback_stats(
         "coverage": round(total / answered, 4) if answered else None,
         "answered": int(answered),
         "reasons": [
-            {"key": k, "label": REASONS.get(k, k), "count": v}
-            for k, v in sorted(reasons.items(), key=lambda x: -x[1])
+            {"key": k, "label": REASONS.get(k, k), "count": v} for k, v in sorted(reasons.items(), key=lambda x: -x[1])
         ],
         "daily": [{"date": d, **v} for d, v in sorted(daily.items())],
         "reask": await _reask_stats(session, since),
@@ -281,10 +284,14 @@ async def kb_quality(
     """
     since = datetime.now(UTC) - timedelta(days=days)
     rows = (
-        await session.execute(
-            select(KbQuery).where(KbQuery.created_at >= since).order_by(KbQuery.created_at.desc()).limit(5000)
+        (
+            await session.execute(
+                select(KbQuery).where(KbQuery.created_at >= since).order_by(KbQuery.created_at.desc()).limit(5000)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     total = len(rows)
     zero = [r for r in rows if (r.hits or 0) == 0]

@@ -59,8 +59,12 @@ async def env(tmp_path):
         s.add_all(
             [
                 User(
-                    id=ADMIN, username="admin_t", display_name="测试管理员",
-                    status="active", is_superuser=True, user_type="local",
+                    id=ADMIN,
+                    username="admin_t",
+                    display_name="测试管理员",
+                    status="active",
+                    is_superuser=True,
+                    user_type="local",
                 ),
                 User(id=PLANNER, username="planner_t", display_name="测试计划员", status="active", user_type="local"),
                 User(id=OTHER, username="other_t", display_name="同角色的另一个人", status="active", user_type="local"),
@@ -196,7 +200,7 @@ async def test_duplicate_apply_is_idempotent(env, client):
 
 
 async def test_own_request_not_in_pending_scope(env, client):
-    """"待我审批"只列我可以处理的：自己提的单必须只出现在「我提的申请」。"""
+    """ "待我审批"只列我可以处理的：自己提的单必须只出现在「我提的申请」。"""
     r = await client.post(
         "/v1/approvals",
         headers=_hdr(PLANNER),
@@ -276,9 +280,7 @@ async def test_expiring_grant_stops_working_after_expiry(env, client):
     sm = async_sessionmaker(eng, expire_on_commit=False)
     async with sm() as s:
         row = (
-            await s.execute(
-                select(UserPermission).where(UserPermission.permission_code == "tool:dify.wf_temp:call")
-            )
+            await s.execute(select(UserPermission).where(UserPermission.permission_code == "tool:dify.wf_temp:call"))
         ).scalar_one()
         assert row.expires_at is not None
         row.expires_at = datetime.now(UTC) - timedelta(seconds=1)
@@ -335,9 +337,7 @@ async def test_all_scope_full_for_decider(env, client):
 async def test_kind_filter(env, client):
     """按类型筛选：模型密钥 / 技能 / 工具 MCP 各自独立。"""
     for kind, target in (("model_key", "外部供应商"), ("skill_grant", "采购摘要"), ("tool_grant", "ifs.pickup_query")):
-        await client.post(
-            "/v1/approvals", headers=_hdr(PLANNER), json={"kind": kind, "target": target, "reason": "x"}
-        )
+        await client.post("/v1/approvals", headers=_hdr(PLANNER), json={"kind": kind, "target": target, "reason": "x"})
 
     r = await client.get("/v1/approvals", headers=_hdr(PLANNER), params={"scope": "mine", "kind": "model_key"})
     kinds = [i["kind"] for i in r.json()["items"]]

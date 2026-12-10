@@ -53,11 +53,13 @@ class FlowPatch(BaseModel):
 
 class RerunIn(BaseModel):
     """重跑参数：input 为空则沿用上次运行的输入。"""
+
     input: dict[str, Any] = Field(default_factory=dict)
 
 
 class NodeTestIn(BaseModel):
     """单节点试跑：run_id 指向"拿哪次运行的上游输出"。"""
+
     run_id: str = ""
     input: dict[str, Any] = Field(default_factory=dict)
 
@@ -305,11 +307,7 @@ async def run_detail(
     if run_row is None:
         raise NotFound("运行记录不存在")
     steps = (
-        (
-            await session.execute(
-                select(FlowStep).where(FlowStep.run_id == run_id).order_by(FlowStep.seq.asc())
-            )
-        )
+        (await session.execute(select(FlowStep).where(FlowStep.run_id == run_id).order_by(FlowStep.seq.asc())))
         .scalars()
         .all()
     )

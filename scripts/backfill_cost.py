@@ -45,13 +45,17 @@ from eap.settings import get_settings
 async def _earliest_price(session, model_id: str) -> ModelPrice | None:
     """该模型最早的一条价格：用于给"写于配价之前"的历史记录做估算。"""
     rows = (
-        await session.execute(
-            select(ModelPrice)
-            .where(ModelPrice.model_id == model_id)
-            .order_by(ModelPrice.effective_from.asc())
-            .limit(1)
+        (
+            await session.execute(
+                select(ModelPrice)
+                .where(ModelPrice.model_id == model_id)
+                .order_by(ModelPrice.effective_from.asc())
+                .limit(1)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return rows[0] if rows else None
 
 

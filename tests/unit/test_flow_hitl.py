@@ -47,9 +47,7 @@ async def test_pause_then_resume_without_rerun() -> None:
     assert [s.node_id for s in first.steps] == ["q"], "卡点之后的节点不应执行"
     assert calls["input"] == 1
 
-    second = await runner.run(
-        SPEC, {}, ctx, checkpointer=cp, resume={"approved": True, "by": "u2", "note": "同意"}
-    )
+    second = await runner.run(SPEC, {}, ctx, checkpointer=cp, resume={"approved": True, "by": "u2", "note": "同意"})
     assert second.status == "succeeded"
     by_id = {s.node_id: s for s in second.steps}
     assert by_id["g"].output["approved"] is True

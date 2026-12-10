@@ -36,19 +36,14 @@ def score_exact(output: str, expected: str) -> ScoreResult:
     return ScoreResult(
         passed=False,
         reason=(
-            f"输出与期望不一致。期望 {_normalize(expected)[:120] or '(空)'}，"
-            f"实际 {_normalize(output)[:120] or '(空)'}"
+            f"输出与期望不一致。期望 {_normalize(expected)[:120] or '(空)'}，实际 {_normalize(output)[:120] or '(空)'}"
         ),
     )
 
 
 def score_contains(output: str, expected: str) -> ScoreResult:
     """expected 每行一个关键词（支持逗号分隔），全部命中才算过。"""
-    keywords = [
-        kw.strip()
-        for kw in (expected or "").replace("，", "\n").replace(",", "\n").splitlines()
-        if kw.strip()
-    ]
+    keywords = [kw.strip() for kw in (expected or "").replace("，", "\n").replace(",", "\n").splitlines() if kw.strip()]
     if not keywords:
         return ScoreResult(passed=False, reason="用例配置错误：contains 判分器没有关键词")
     haystack = (_normalize(output) or "").lower()

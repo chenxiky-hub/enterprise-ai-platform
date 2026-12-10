@@ -36,9 +36,7 @@ def _tools_payload() -> dict:
         "jsonrpc": "2.0",
         "id": 1,
         "result": {
-            "tools": [
-                {"name": WRITE_TOOL, "description": "退款", "inputSchema": {"type": "object", "properties": {}}}
-            ]
+            "tools": [{"name": WRITE_TOOL, "description": "退款", "inputSchema": {"type": "object", "properties": {}}}]
         },
     }
 

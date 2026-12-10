@@ -334,6 +334,7 @@ async def do_search(
     )
     return {"count": len(hits), "items": [{**h, "citation": kb.cite(h)} for h in hits]}
 
+
 @router.post("/admin/kb/bases/{base_id}/docs/upload")
 async def upload_doc(
     base_id: str,
@@ -435,6 +436,7 @@ async def set_doc_acl(
     await session.commit()
     return {"ok": True, "restricted_roles": doc.restricted_roles}
 
+
 @router.get("/admin/kb/stats")
 async def kb_stats(
     days: int = 7,
@@ -459,16 +461,10 @@ async def kb_stats(
 
     total = int((await session.execute(select(func.count()).select_from(KbQuery).where(base_where))).scalar() or 0)
     zero = int(
-        (
-            await session.execute(
-                select(func.count()).select_from(KbQuery).where(base_where, KbQuery.hits == 0)
-            )
-        ).scalar()
+        (await session.execute(select(func.count()).select_from(KbQuery).where(base_where, KbQuery.hits == 0))).scalar()
         or 0
     )
-    avg_ms = float(
-        (await session.execute(select(func.avg(KbQuery.latency_ms)).where(base_where))).scalar() or 0
-    )
+    avg_ms = float((await session.execute(select(func.avg(KbQuery.latency_ms)).where(base_where))).scalar() or 0)
     vec_share = int(
         (
             await session.execute(
@@ -507,4 +503,3 @@ async def kb_stats(
         "top_queries": [{"query": q, "count": int(n), "avg_score": round(float(s or 0), 3)} for q, n, s in top_rows],
         "zero_hit_queries": [{"query": q, "count": int(n)} for q, n in zero_rows],
     }
-

@@ -159,9 +159,7 @@ async def update_agent(
 
     # 每次改配置都留一个快照：证据链靠"自动"，不靠"记得点保存版本"
     try:
-        _, created = await versioning.create_version(
-            session, row, note="配置更新", created_by=identity.user_id
-        )
+        _, created = await versioning.create_version(session, row, note="配置更新", created_by=identity.user_id)
         if created:
             log.info("Agent %s 配置变更 → 已生成新草稿版本", name)
     except Exception as exc:
@@ -206,6 +204,7 @@ async def delete_agent(
     )
     log.info("删除 Agent name=%s by=%s", name, identity.user_id)
     return {"ok": True, "name": name}
+
 
 # ---------------------------------------------------------------- 版本管理
 
@@ -265,9 +264,7 @@ async def create_version(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     agent = await _agent_or_404(session, name)
-    row, created = await versioning.create_version(
-        session, agent, note=body.note, created_by=identity.user_id
-    )
+    row, created = await versioning.create_version(session, agent, note=body.note, created_by=identity.user_id)
     return {
         "ok": True,
         "created": created,
@@ -364,9 +361,7 @@ async def diff_versions(
     rows = (
         (
             await session.execute(
-                select(AgentVersion).where(
-                    AgentVersion.agent_name == name, AgentVersion.version.in_([a, b])
-                )
+                select(AgentVersion).where(AgentVersion.agent_name == name, AgentVersion.version.in_([a, b]))
             )
         )
         .scalars()
@@ -381,4 +376,3 @@ async def diff_versions(
         "to": b,
         "changes": versioning.diff(dict(by_ver[a].snapshot), dict(by_ver[b].snapshot)),
     }
-

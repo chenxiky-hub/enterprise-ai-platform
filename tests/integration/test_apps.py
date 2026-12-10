@@ -125,12 +125,25 @@ async def test_usage_attribution_by_app(env) -> None:
         await s.flush()
         s.add_all(
             [
-                LlmUsage(trace_id="t1", user_id=ADMIN, app_id="app_x", total_tokens=100, cost=0.5,
-                         created_at=datetime.now(UTC)),
-                LlmUsage(trace_id="t2", user_id=ADMIN, app_id="app_x", total_tokens=300, cost=1.5,
-                         created_at=datetime.now(UTC)),
-                LlmUsage(trace_id="t3", user_id=ADMIN, app_id="", total_tokens=50, cost=0.25,
-                         created_at=datetime.now(UTC)),
+                LlmUsage(
+                    trace_id="t1",
+                    user_id=ADMIN,
+                    app_id="app_x",
+                    total_tokens=100,
+                    cost=0.5,
+                    created_at=datetime.now(UTC),
+                ),
+                LlmUsage(
+                    trace_id="t2",
+                    user_id=ADMIN,
+                    app_id="app_x",
+                    total_tokens=300,
+                    cost=1.5,
+                    created_at=datetime.now(UTC),
+                ),
+                LlmUsage(
+                    trace_id="t3", user_id=ADMIN, app_id="", total_tokens=50, cost=0.25, created_at=datetime.now(UTC)
+                ),
             ]
         )
         await s.commit()
@@ -143,7 +156,7 @@ async def test_usage_attribution_by_app(env) -> None:
     assert by_id["app_x"]["tokens"] == 400
     assert by_id["app_x"]["cost"] == 2.0
     assert by_id["app_x"]["avg_cost"] == 1.0
-    assert by_id[""] ["name"] == "平台内对话"
+    assert by_id[""]["name"] == "平台内对话"
     assert body["total_cost"] == 2.25
     await engine.dispose()
 
@@ -163,10 +176,8 @@ async def test_quota_by_app_is_independent(env) -> None:
             [
                 App(id="app_a", code="app-a", name="A", owner_user_id=ADMIN, status="active"),
                 App(id="app_b", code="app-b", name="B", owner_user_id=ADMIN, status="active"),
-                LlmUsage(trace_id="ta", user_id=ADMIN, app_id="app_a", total_tokens=900,
-                         created_at=datetime.now(UTC)),
-                LlmUsage(trace_id="tb", user_id=ADMIN, app_id="app_b", total_tokens=10,
-                         created_at=datetime.now(UTC)),
+                LlmUsage(trace_id="ta", user_id=ADMIN, app_id="app_a", total_tokens=900, created_at=datetime.now(UTC)),
+                LlmUsage(trace_id="tb", user_id=ADMIN, app_id="app_b", total_tokens=10, created_at=datetime.now(UTC)),
             ]
         )
         await s.flush()

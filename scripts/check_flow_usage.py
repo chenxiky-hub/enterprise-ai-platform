@@ -43,15 +43,11 @@ async def main(days: int | None) -> int:
         runs = (await s.execute(query)).scalars().all()
 
         for run in runs:
-            steps = (
-                (await s.execute(select(FlowStep).where(FlowStep.run_id == run.id))).scalars().all()
-            )
+            steps = (await s.execute(select(FlowStep).where(FlowStep.run_id == run.id))).scalars().all()
             agent_steps = [x for x in steps if x.node_type == "agent" and x.status == "ok"]
             if not agent_steps:
                 continue
-            used = (
-                (await s.execute(select(LlmUsage.id).where(LlmUsage.run_id == run.id))).scalars().all()
-            )
+            used = (await s.execute(select(LlmUsage.id).where(LlmUsage.run_id == run.id))).scalars().all()
             if not used:
                 gaps.append((run.id, run.trace_id, f"{len(agent_steps)} 个 agent 节点"))
 

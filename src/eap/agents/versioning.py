@@ -110,9 +110,7 @@ async def publish(session: AsyncSession, agent: AgentDef, version_no: int) -> Ag
     """发布某一版：把它设为 published，其余置 archived，Agent 指针指向它。"""
     row = (
         await session.execute(
-            select(AgentVersion).where(
-                AgentVersion.agent_name == agent.name, AgentVersion.version == version_no
-            )
+            select(AgentVersion).where(AgentVersion.agent_name == agent.name, AgentVersion.version == version_no)
         )
     ).scalar_one_or_none()
     if row is None:
@@ -134,9 +132,7 @@ async def rollback(session: AsyncSession, agent: AgentDef, version_no: int, *, c
     """回滚：用旧快照生成**新版本**并发布（时间轴保持线性）。"""
     src = (
         await session.execute(
-            select(AgentVersion).where(
-                AgentVersion.agent_name == agent.name, AgentVersion.version == version_no
-            )
+            select(AgentVersion).where(AgentVersion.agent_name == agent.name, AgentVersion.version == version_no)
         )
     ).scalar_one_or_none()
     if src is None:
@@ -164,9 +160,7 @@ async def published_snapshot(session: AsyncSession, agent_name: str) -> tuple[di
     rows = (
         (
             await session.execute(
-                select(AgentVersion).where(
-                    AgentVersion.agent_name == agent_name, AgentVersion.status == "published"
-                )
+                select(AgentVersion).where(AgentVersion.agent_name == agent_name, AgentVersion.status == "published")
             )
         )
         .scalars()

@@ -200,6 +200,4 @@ async def test_vector_failure_keeps_fulltext_and_records_degradation(session, mo
     rows = (await session.execute(KbQuery.__table__.select())).all()
     assert len(rows) == 1
     assert rows[0].hits > 0
-    assert rows[0].degraded == (
-        "向量准备失败，退回全文" if stage == "embedding" else "向量库检索失败，使用全文结果"
-    )
+    assert rows[0].degraded == ("向量准备失败，退回全文" if stage == "embedding" else "向量库检索失败，使用全文结果")

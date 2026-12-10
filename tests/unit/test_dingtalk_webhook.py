@@ -16,9 +16,7 @@ def test_sign_url_matches_official_algorithm() -> None:
     """官方加签算法：HMAC-SHA256(key=secret, msg='timestamp\\nsecret') → base64 → urlencode。"""
     ts = 1730000000000
     url = sign_url("https://oapi.dingtalk.com/robot/send?access_token=x", SECRET, timestamp=ts)
-    expected = base64.b64encode(
-        hmac.new(SECRET.encode(), f"{ts}\n{SECRET}".encode(), hashlib.sha256).digest()
-    ).decode()
+    expected = base64.b64encode(hmac.new(SECRET.encode(), f"{ts}\n{SECRET}".encode(), hashlib.sha256).digest()).decode()
     expected = urllib.parse.quote_plus(expected)
     assert f"timestamp={ts}&sign={expected}" in url
 

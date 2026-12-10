@@ -46,10 +46,18 @@ def _node(**cfg) -> dict:
 
 
 UPSTREAM_OK = {
-    "pick": {"data": [{"goods_code": "A", "goods_name": "货A", "order_qty": 10, "cancel_qty": 0},
-                       {"goods_code": "B", "goods_name": "货B", "order_qty": 5, "cancel_qty": 0}]},
-    "recv": {"data": [{"goods_code": "A", "received_qty": 10, "return_qty": 0},
-                       {"goods_code": "B", "received_qty": 5, "return_qty": 0}]},
+    "pick": {
+        "data": [
+            {"goods_code": "A", "goods_name": "货A", "order_qty": 10, "cancel_qty": 0},
+            {"goods_code": "B", "goods_name": "货B", "order_qty": 5, "cancel_qty": 0},
+        ]
+    },
+    "recv": {
+        "data": [
+            {"goods_code": "A", "received_qty": 10, "return_qty": 0},
+            {"goods_code": "B", "received_qty": 5, "return_qty": 0},
+        ]
+    },
 }
 
 
@@ -93,11 +101,19 @@ def test_over_receipt_fails() -> None:
 def test_wrong_goods_detected_as_extra() -> None:
     """错发：收货里有、应发清单里没有的货品 —— 总量法完全查不出这个。"""
     up = {
-        "pick": {"data": [{"goods_code": "A", "order_qty": 10, "cancel_qty": 0},
-                           {"goods_code": "B", "order_qty": 5, "cancel_qty": 0}]},
-        "recv": {"data": [{"goods_code": "A", "received_qty": 10, "return_qty": 0},
-                           {"goods_code": "B", "received_qty": 5, "return_qty": 0},
-                           {"goods_code": "Z", "received_qty": 3, "return_qty": 0}]},
+        "pick": {
+            "data": [
+                {"goods_code": "A", "order_qty": 10, "cancel_qty": 0},
+                {"goods_code": "B", "order_qty": 5, "cancel_qty": 0},
+            ]
+        },
+        "recv": {
+            "data": [
+                {"goods_code": "A", "received_qty": 10, "return_qty": 0},
+                {"goods_code": "B", "received_qty": 5, "return_qty": 0},
+                {"goods_code": "Z", "received_qty": 3, "return_qty": 0},
+            ]
+        },
     }
     out = _run(match_executor(_node(), up, {}, _ctx()))
     assert out["ok"] is False
@@ -129,10 +145,18 @@ def test_cancel_and_return_are_net_off() -> None:
 def test_multi_row_same_goods_aggregated() -> None:
     """同一货品多行（多个批次）要累加，不能只取一行。"""
     up = {
-        "pick": {"data": [{"goods_code": "A", "order_qty": 6, "cancel_qty": 0},
-                           {"goods_code": "A", "order_qty": 4, "cancel_qty": 0}]},
-        "recv": {"data": [{"goods_code": "A", "received_qty": 5, "return_qty": 0},
-                           {"goods_code": "A", "received_qty": 5, "return_qty": 0}]},
+        "pick": {
+            "data": [
+                {"goods_code": "A", "order_qty": 6, "cancel_qty": 0},
+                {"goods_code": "A", "order_qty": 4, "cancel_qty": 0},
+            ]
+        },
+        "recv": {
+            "data": [
+                {"goods_code": "A", "received_qty": 5, "return_qty": 0},
+                {"goods_code": "A", "received_qty": 5, "return_qty": 0},
+            ]
+        },
     }
     out = _run(match_executor(_node(), up, {}, _ctx()))
     assert out["ok"] is True and out["summary"]["need_total"] == 10.0

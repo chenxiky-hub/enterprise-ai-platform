@@ -36,10 +36,7 @@ async def main() -> int:
 
     settings = get_settings()
     cfg = settings.embedding
-    print(
-        f"配置：enabled={cfg.enabled} model={cfg.model or a.model} "
-        f"vendor={cfg.vendor_id} base={cfg.base_url}"
-    )
+    print(f"配置：enabled={cfg.enabled} model={cfg.model or a.model} vendor={cfg.vendor_id} base={cfg.base_url}")
 
     if not cfg.enabled:
         print("\n结论：向量检索未启用（知识库仍可正常使用，走 MySQL 全文检索）")

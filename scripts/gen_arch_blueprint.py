@@ -20,7 +20,7 @@ VERSION = "v0.63.0"
 
 W, H = 1680, 1264
 P: list[str] = []
-BOXES: list[tuple[str, int, int, int, int]] = []   # (title, x, y, w, h) 供自检
+BOXES: list[tuple[str, int, int, int, int]] = []  # (title, x, y, w, h) 供自检
 
 COLORS = {
     "frontend": ("rgba(8,51,68,0.40)", "#22d3ee"),
@@ -246,7 +246,7 @@ def build_svg() -> str:
 
 
 def build_html(svg: str) -> str:
-    return f'''<!doctype html>
+    return f"""<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -313,7 +313,7 @@ def build_html(svg: str) -> str:
 
   <footer><span>企业 AI 平台 · 架构蓝图</span><span>{VERSION} · 2026-10-31 · 坐标由脚本计算，非手绘示意</span></footer>
 </div></body></html>
-'''
+"""
 
 
 def self_check() -> list[str]:

@@ -87,9 +87,7 @@ async def test_version_is_immutable(session):
     agent.system_prompt = "改过之后的提示词"
     await session.commit()
 
-    stored = (
-        await session.execute(select(AgentVersion).where(AgentVersion.id == v1.id))
-    ).scalar_one()
+    stored = (await session.execute(select(AgentVersion).where(AgentVersion.id == v1.id))).scalar_one()
     assert stored.snapshot["system_prompt"] == "原始提示词", "历史版本不得被后续修改影响"
 
 

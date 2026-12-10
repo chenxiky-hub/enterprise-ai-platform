@@ -38,9 +38,7 @@ async def sync_catalog(session: AsyncSession, settings: Settings) -> dict[str, i
         log.warning("模型目录为空：请在 EAP_CHAT__MODELS 或 EAP_CHAT__MODEL_MAP 里配置可用模型")
         return {"vendors_added": 0, "models_added": 0}
 
-    existing_vendors = {
-        v.name: v for v in (await session.execute(select(ModelVendor))).scalars().all()
-    }
+    existing_vendors = {v.name: v for v in (await session.execute(select(ModelVendor))).scalars().all()}
     existing_models = set((await session.execute(select(ModelEntry.id))).scalars().all())
 
     v_added = m_added = 0

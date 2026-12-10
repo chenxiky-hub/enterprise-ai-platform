@@ -23,6 +23,7 @@ def install_metrics(app: FastAPI, path: str = "/metrics") -> None:
     def _metrics() -> Response:
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
+
 # ---- 弹性层（并发/熔断/重试/降级）----
 # 这几项是"平台还活着吗"的先行指标：熔断次数突增 = 上游出问题，比错误率更早可见。
 LLM_RETRY = Counter("eap_llm_retry_total", "模型调用重试次数", ["vendor"])

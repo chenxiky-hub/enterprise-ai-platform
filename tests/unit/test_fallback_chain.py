@@ -81,9 +81,16 @@ async def test_unavailable_vendor_admission_uses_backup(failure):
         guard.acquire = acquire
 
     outcome = {}
-    texts = await drain(guarded_stream(
-        provider=primary, vendor="primary", model="p", messages=[], chain=[backup], outcome=outcome,
-    ))
+    texts = await drain(
+        guarded_stream(
+            provider=primary,
+            vendor="primary",
+            model="p",
+            messages=[],
+            chain=[backup],
+            outcome=outcome,
+        )
+    )
     assert texts == ["备用模型回答"]
     assert primary.calls == 0
     assert backup.provider.calls == 1

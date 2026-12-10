@@ -252,8 +252,7 @@ async def run_eval(
         # "模型输出了伪工具调用"误读成"模型能力退化"（首跑就遇到了）。
         tools = ", ".join(snapshot["allowed_tools"])
         warnings.append(
-            f"该 Agent 声明了工具（{tools}）：M2 评测为单轮无工具调用，"
-            "只覆盖提示词层表现，结果不代表工具链路质量"
+            f"该 Agent 声明了工具（{tools}）：M2 评测为单轮无工具调用，只覆盖提示词层表现，结果不代表工具链路质量"
         )
     if not detail_error and cases:
         for case in cases:
@@ -265,11 +264,18 @@ async def run_eval(
                     raise ValueError("Agent 没有已发布版本，无法评测（先发布一版）")
                 output = await asyncio.wait_for(
                     _call_agent(
-                        sm, settings,
-                        provider=provider, spec=spec, vendor=vendor,
-                        snapshot=snapshot, agent_name=agent_name,
-                        version=version or 0, user_input=case.input,
-                        trace_id=trace_id, run_id=run_id, user_id=user_id,
+                        sm,
+                        settings,
+                        provider=provider,
+                        spec=spec,
+                        vendor=vendor,
+                        snapshot=snapshot,
+                        agent_name=agent_name,
+                        version=version or 0,
+                        user_input=case.input,
+                        trace_id=trace_id,
+                        run_id=run_id,
+                        user_id=user_id,
                     ),
                     timeout=settings.eval.case_timeout_s,
                 )
@@ -277,11 +283,17 @@ async def run_eval(
                 if case.scorer == "llm":
                     judge_reply = await asyncio.wait_for(
                         _call_judge(
-                            sm, settings,
-                            provider=provider, spec=spec, vendor=vendor,
-                            case_input=case.input, expected=case.expected,
-                            output=output, trace_id=trace_id,
-                            run_id=run_id, user_id=user_id,
+                            sm,
+                            settings,
+                            provider=provider,
+                            spec=spec,
+                            vendor=vendor,
+                            case_input=case.input,
+                            expected=case.expected,
+                            output=output,
+                            trace_id=trace_id,
+                            run_id=run_id,
+                            user_id=user_id,
                         ),
                         timeout=settings.eval.case_timeout_s,
                     )
@@ -337,7 +349,14 @@ async def run_eval(
     EVAL_DURATION.labels(status=run.status).observe(run.duration_ms / 1000)
     log.info(
         "评测完成 %s %s v%s level=%s trigger=%s：%d/%d 通过（%.0f%%）",
-        agent_name, run_id, version or 0, level, trigger, passed, total, (passed / total * 100) if total else 0,
+        agent_name,
+        run_id,
+        version or 0,
+        level,
+        trigger,
+        passed,
+        total,
+        (passed / total * 100) if total else 0,
     )
     return run
 
@@ -362,9 +381,7 @@ async def run_gate(
 
     row = (
         await session.execute(
-            select(AgentVersion).where(
-                AgentVersion.agent_name == agent.name, AgentVersion.version == version_no
-            )
+            select(AgentVersion).where(AgentVersion.agent_name == agent.name, AgentVersion.version == version_no)
         )
     ).scalar_one_or_none()
     if row is None:
@@ -387,6 +404,10 @@ async def run_gate(
     if not passed:
         log.warning(
             "发布门禁未通过：%s v%d L1 %d/%d 通过（policy=%s）",
-            agent.name, version_no, run.passed, run.total, settings.eval.gate_fail_policy,
+            agent.name,
+            version_no,
+            run.passed,
+            run.total,
+            settings.eval.gate_fail_policy,
         )
     return run, passed

@@ -58,6 +58,7 @@ async def _create_version(c: AsyncClient, name: str, note: str = "") -> int:
 
 # ---- 用例 CRUD 与校验 ----
 
+
 async def test_case_crud_and_validation(env):
     c, _sm, _s = env
     await _create_agent(c)
@@ -90,8 +91,14 @@ async def test_case_crud_and_validation(env):
     r = await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "demo_agent", "name": "查询在途", "level": "L1", "scorer": "contains",
-              "input": "PO123 到哪了", "expected": "PO123\n在途"},
+        json={
+            "agent_name": "demo_agent",
+            "name": "查询在途",
+            "level": "L1",
+            "scorer": "contains",
+            "input": "PO123 到哪了",
+            "expected": "PO123\n在途",
+        },
     )
     assert r.status_code == 200
     case_id = r.json()["case"]["id"]
@@ -131,6 +138,7 @@ def _stub_model_stack(monkeypatch) -> None:
 
 # ---- 手动评测 ----
 
+
 async def test_manual_run_and_report(env, monkeypatch):
     c, _sm, _s = env
     await _create_agent(c)
@@ -150,8 +158,14 @@ async def test_manual_run_and_report(env, monkeypatch):
     await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "demo_agent", "name": "查询在途", "level": "L2", "scorer": "contains",
-              "input": "PO123 到哪了", "expected": "PO123\n在途"},
+        json={
+            "agent_name": "demo_agent",
+            "name": "查询在途",
+            "level": "L2",
+            "scorer": "contains",
+            "input": "PO123 到哪了",
+            "expected": "PO123\n在途",
+        },
     )
     from eap.observability.metrics import EVAL_CASES, EVAL_DURATION, EVAL_RUNS
 
@@ -197,8 +211,14 @@ async def test_manual_run_without_published_version_fails_cases(env, monkeypatch
     await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "demo_agent", "name": "x", "level": "L2", "scorer": "contains",
-              "input": "q", "expected": "kw"},
+        json={
+            "agent_name": "demo_agent",
+            "name": "x",
+            "level": "L2",
+            "scorer": "contains",
+            "input": "q",
+            "expected": "kw",
+        },
     )
     r = await c.post("/v1/admin/evals/runs", headers=HDR, json={"agent_name": "demo_agent", "level": "L2"})
     run = r.json()["run"]
@@ -207,6 +227,7 @@ async def test_manual_run_without_published_version_fails_cases(env, monkeypatch
 
 # ---- 发布门禁 ----
 
+
 async def test_gate_blocks_publish_on_l1_failure(env, monkeypatch):
     c, _sm, _s = env
     await _create_agent(c)
@@ -214,8 +235,14 @@ async def test_gate_blocks_publish_on_l1_failure(env, monkeypatch):
     await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "demo_agent", "name": "门禁冒烟", "level": "L1", "scorer": "contains",
-              "input": "q", "expected": "必须出现"},
+        json={
+            "agent_name": "demo_agent",
+            "name": "门禁冒烟",
+            "level": "L1",
+            "scorer": "contains",
+            "input": "q",
+            "expected": "必须出现",
+        },
     )
 
     async def _bad_call(sm, settings, **kw):
@@ -243,8 +270,14 @@ async def test_gate_allows_publish_on_l1_pass(env, monkeypatch):
     await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "demo_agent", "name": "门禁冒烟", "level": "L1", "scorer": "contains",
-              "input": "q", "expected": "必须出现"},
+        json={
+            "agent_name": "demo_agent",
+            "name": "门禁冒烟",
+            "level": "L1",
+            "scorer": "contains",
+            "input": "q",
+            "expected": "必须出现",
+        },
     )
 
     async def _good_call(sm, settings, **kw):
@@ -294,8 +327,14 @@ async def test_report_warns_when_agent_has_tools(env, monkeypatch):
     await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "tool_agent", "name": "L2 用例", "level": "L2", "scorer": "contains",
-              "input": "q", "expected": "关键词"},
+        json={
+            "agent_name": "tool_agent",
+            "name": "L2 用例",
+            "level": "L2",
+            "scorer": "contains",
+            "input": "q",
+            "expected": "关键词",
+        },
     )
 
     async def _call(sm, settings, **kw):
@@ -319,8 +358,14 @@ async def test_report_has_no_warning_for_tool_less_agent(env, monkeypatch):
     await c.post(
         "/v1/admin/evals/cases",
         headers=HDR,
-        json={"agent_name": "demo_agent", "name": "L2 用例", "level": "L2", "scorer": "contains",
-              "input": "q", "expected": "关键词"},
+        json={
+            "agent_name": "demo_agent",
+            "name": "L2 用例",
+            "level": "L2",
+            "scorer": "contains",
+            "input": "q",
+            "expected": "关键词",
+        },
     )
 
     async def _call(sm, settings, **kw):

@@ -64,7 +64,7 @@ async def test_list_prices_with_rows(session, admin):
     assert out["count"] == 1
     item = out["items"][0]
     assert item["model_id"] == "GLM-5.3"
-    assert item["display_name"] == "GLM-5.3"   # 有数据时才暴露的字段名问题
+    assert item["display_name"] == "GLM-5.3"  # 有数据时才暴露的字段名问题
     assert item["input_per_mtok"] == 2.0
     assert out["unpriced_models"] == []
 

@@ -114,9 +114,7 @@ class Orchestrator:
             seq += 1
             return seq
 
-        await self._save_run(
-            run_id, user_id, session_id, task, trace_id, agent="orchestrator", versions=agent_versions
-        )
+        await self._save_run(run_id, user_id, session_id, task, trace_id, agent="orchestrator", versions=agent_versions)
         steps: list[dict[str, Any]] = []
 
         yield _sse(
@@ -574,9 +572,7 @@ class Orchestrator:
                     res = seen[key]
                     cached_hits += 1
                 else:
-                    res = await box.invoke(
-                        mcp_name, args, authorization, session_id=session_id, run_id=run_id
-                    )
+                    res = await box.invoke(mcp_name, args, authorization, session_id=session_id, run_id=run_id)
                     seen[key] = res
                 payload = json.dumps(res.get("result", res), ensure_ascii=False, default=str)
                 round_fp_parts.append(

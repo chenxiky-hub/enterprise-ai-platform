@@ -58,9 +58,7 @@ class ApplyIn(BaseModel):
 class DecideIn(BaseModel):
     approve: bool = Field(description="true 通过，false 驳回")
     note: str = Field(default="", max_length=500, description="审批意见")
-    expires_in_days: int | None = Field(
-        default=None, ge=1, le=3650, description="授予的有效天数；留空=长期有效"
-    )
+    expires_in_days: int | None = Field(default=None, ge=1, le=3650, description="授予的有效天数；留空=长期有效")
     model_config = {"extra": "forbid"}
 
 
@@ -79,8 +77,14 @@ async def _audit(
     if sm is None:
         return
     await record_audit(
-        sm, kind=kind, actor=actor, subject=subject, outcome=outcome,
-        detail=detail, trace_id=current_trace_id(), agent="approvals",
+        sm,
+        kind=kind,
+        actor=actor,
+        subject=subject,
+        outcome=outcome,
+        detail=detail,
+        trace_id=current_trace_id(),
+        agent="approvals",
     )
 
 
@@ -161,8 +165,11 @@ async def apply(
     await session.commit()
 
     await _audit(
-        request, kind="approval.apply", actor=identity.user_id,
-        subject=f"{body.kind}:{body.target}", outcome="ok",
+        request,
+        kind="approval.apply",
+        actor=identity.user_id,
+        subject=f"{body.kind}:{body.target}",
+        outcome="ok",
         detail={"approval_id": row.id, "reason": body.reason},
     )
     return {"ok": True, "id": row.id, "status": "pending", "duplicated": False}
@@ -201,9 +208,7 @@ async def list_approvals(
             # 否则"审批人"就等于"全公司上帝视角"。
             me = await session.get(User, identity.user_id)
             if me is not None and (me.data_scope or "") == "dept":
-                mates = (
-                    await session.execute(select(User.id).where(User.department == me.department))
-                ).scalars().all()
+                mates = (await session.execute(select(User.id).where(User.department == me.department))).scalars().all()
                 allowed = set(mates) | {identity.user_id}
                 stmt = stmt.where(Approval.requested_by.in_(allowed))
                 scope_note = f"你的数据范围是本部门（{me.department or '未设置'}），只显示本部门的申请"
@@ -359,7 +364,9 @@ async def decide(
     await session.commit()
 
     await _audit(
-        request, kind="approval.decide", actor=identity.user_id,
+        request,
+        kind="approval.decide",
+        actor=identity.user_id,
         subject=f"{row.kind}:{row.target}",
         outcome="ok" if body.approve else "denied",
         detail={
@@ -381,10 +388,10 @@ async def my_user_permissions(
 ) -> dict:
     """看自己因为有审批而额外获得的权限（透明性：授权来源可查）。"""
     rows = (
-        await session.execute(
-            select(UserPermission).where(UserPermission.user_id == identity.user_id)
-        )
-    ).scalars().all()
+        (await session.execute(select(UserPermission).where(UserPermission.user_id == identity.user_id)))
+        .scalars()
+        .all()
+    )
     return {
         "count": len(rows),
         "items": [

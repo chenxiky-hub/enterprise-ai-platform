@@ -40,9 +40,7 @@ async def load_policy(sm: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
     """读取策略：有配置行用配置行，没有就用默认（默认拒绝 dify.*）。"""
     try:
         async with sm() as s:
-            row = (
-                await s.execute(select(_RuntimeConfig).where(_RuntimeConfig.key == CONFIG_KEY))
-            ).scalars().first()
+            row = (await s.execute(select(_RuntimeConfig).where(_RuntimeConfig.key == CONFIG_KEY))).scalars().first()
             if row is None or not (row.value or "").strip():
                 return DEFAULT_POLICY
             data = json.loads(row.value)
@@ -57,9 +55,7 @@ async def load_policy(sm: async_sessionmaker[AsyncSession]) -> dict[str, Any]:
         return DEFAULT_POLICY
 
 
-def filter_specs(
-    specs: list[dict[str, Any]], policy: dict[str, Any]
-) -> tuple[list[dict[str, Any]], list[str]]:
+def filter_specs(specs: list[dict[str, Any]], policy: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
     """按策略过滤工具清单，返回 (保留的工具, 被过滤掉的名字)。
 
     规则优先级：allow_prefixes 命中 → 保留；deny_prefixes 命中 → 丢弃；否则保留。

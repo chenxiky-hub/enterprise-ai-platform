@@ -243,10 +243,7 @@ async def resume_flow(
     ctx.deadline = time.monotonic() + float(flow.published_spec.get("limits", {}).get("max_seconds", 120))
 
     existing = {
-        row.node_id
-        for row in (
-            await session.execute(select(FlowStep).where(FlowStep.run_id == run.id))
-        ).scalars()
+        row.node_id for row in (await session.execute(select(FlowStep).where(FlowStep.run_id == run.id))).scalars()
     }
     new_steps: list[FlowStep] = []
 

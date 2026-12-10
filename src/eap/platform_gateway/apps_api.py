@@ -187,11 +187,15 @@ async def app_detail(
         raise NotFound("应用不存在")
 
     keys = (
-        await session.execute(select(ApiKey).where(ApiKey.app_id == app_id).order_by(ApiKey.created_at.desc()))
-    ).scalars().all()
+        (await session.execute(select(ApiKey).where(ApiKey.app_id == app_id).order_by(ApiKey.created_at.desc())))
+        .scalars()
+        .all()
+    )
     quota = (
-        await session.execute(select(QuotaRule).where(QuotaRule.scope == "app", QuotaRule.scope_id == app_id))
-    ).scalars().all()
+        (await session.execute(select(QuotaRule).where(QuotaRule.scope == "app", QuotaRule.scope_id == app_id)))
+        .scalars()
+        .all()
+    )
     return {
         "item": _app_dict(row),
         "keys": [
@@ -204,9 +208,7 @@ async def app_detail(
             }
             for k in keys
         ],
-        "quotas": [
-            {"id": q.id, "period": q.period, "token_limit": q.token_limit, "enabled": q.enabled} for q in quota
-        ],
+        "quotas": [{"id": q.id, "period": q.period, "token_limit": q.token_limit, "enabled": q.enabled} for q in quota],
     }
 
 
@@ -281,9 +283,7 @@ async def app_trend(
     return {
         "days": days,
         "app_id": app_id,
-        "items": [
-            {"date": str(d), "calls": int(c or 0), "cost": round(float(m or 0), 4)} for d, c, m in rows
-        ],
+        "items": [{"date": str(d), "calls": int(c or 0), "cost": round(float(m or 0), 4)} for d, c, m in rows],
     }
 
 
@@ -320,7 +320,7 @@ async def usage_by_department(
                 .group_by(App.department)
             )
         ).all()
-        label_of = lambda d: (d or "平台内对话 / 未归因")  # noqa: E731
+        label_of = lambda d: d or "平台内对话 / 未归因"  # noqa: E731
     else:
         rows = (
             await session.execute(
@@ -336,7 +336,7 @@ async def usage_by_department(
                 .group_by(User.department)
             )
         ).all()
-        label_of = lambda d: (d or "未填部门")  # noqa: E731
+        label_of = lambda d: d or "未填部门"  # noqa: E731
 
     total_cost = sum(float(c or 0) for _, _, _, c in rows) or 0.0
     items = [

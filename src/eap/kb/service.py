@@ -96,6 +96,7 @@ async def _embed_query(provider: Any, query: str) -> list[float]:
     _Q_CACHE[key] = (vec, now)
     return vec
 
+
 # 向量补召回的扫描上限与相似度门槛（门槛太低会把"看着像"的噪声塞进答案）
 MAX_VEC_SCAN = 2000
 VEC_MIN_SIM = 0.30
@@ -329,8 +330,23 @@ def _query_terms(query: str) -> list[str]:
       否则"请问采购订单多久能退"会把"请问""多久"也当成关键词。
     """
     stop = {
-        "的", "了", "是", "在", "和", "与", "或", "请", "请问",
-        "怎么", "如何", "什么", "多少", "吗", "呢", "我", "我们",
+        "的",
+        "了",
+        "是",
+        "在",
+        "和",
+        "与",
+        "或",
+        "请",
+        "请问",
+        "怎么",
+        "如何",
+        "什么",
+        "多少",
+        "吗",
+        "呢",
+        "我",
+        "我们",
     }
     raw = re.split(r"[\s，。！？、；：,.!?;:（）()【】\[\]\"'“”‘’]+", query)
     terms = [t for t in raw if t and t not in stop]
@@ -346,12 +362,66 @@ def _query_terms(query: str) -> list[str]:
 #   所以 raw 只能当"候选召回"的排序，真正的判据必须自己算。
 
 _STOP_PHRASES = (
-    "请问", "怎么", "如何", "什么", "多少", "哪里", "哪个", "哪些", "多久", "多大", "多长",
-    "几段", "几步", "几次", "几个", "几种", "几层", "几条", "哪一个", "什么样", "为什么",
-    "能不能", "可不可以", "会不会", "要不要", "算不算", "是否", "有没有", "对不对", "是不是",
-    "可以", "需要", "应该", "可能", "必须", "一下", "一次", "这个", "那个", "这些", "那些",
-    "我们", "你们", "他们", "自己", "别人", "之前", "之后", "以前", "以后", "现在", "当时",
-    "时候", "里面", "当中", "或者", "以及", "还是", "然后", "就是",
+    "请问",
+    "怎么",
+    "如何",
+    "什么",
+    "多少",
+    "哪里",
+    "哪个",
+    "哪些",
+    "多久",
+    "多大",
+    "多长",
+    "几段",
+    "几步",
+    "几次",
+    "几个",
+    "几种",
+    "几层",
+    "几条",
+    "哪一个",
+    "什么样",
+    "为什么",
+    "能不能",
+    "可不可以",
+    "会不会",
+    "要不要",
+    "算不算",
+    "是否",
+    "有没有",
+    "对不对",
+    "是不是",
+    "可以",
+    "需要",
+    "应该",
+    "可能",
+    "必须",
+    "一下",
+    "一次",
+    "这个",
+    "那个",
+    "这些",
+    "那些",
+    "我们",
+    "你们",
+    "他们",
+    "自己",
+    "别人",
+    "之前",
+    "之后",
+    "以前",
+    "以后",
+    "现在",
+    "当时",
+    "时候",
+    "里面",
+    "当中",
+    "或者",
+    "以及",
+    "还是",
+    "然后",
+    "就是",
 )
 _STOP_CHARS = set("的了是在和与或吗呢吧啊呀这那有要会能可就不都也还很太更最")
 
@@ -365,7 +435,7 @@ def content_bigrams(query: str) -> set[str]:
     q = query
     for ph in _STOP_PHRASES:
         q = q.replace(ph, " ")
-    q = re.sub(r"[\s，。！？、；：,.!?;:（）()【】\[\]"'"'"'“”‘’]+", " ", q)
+    q = re.sub(r"[\s，。！？、；：,.!?;:（）()【】\[\]" '"' "'“”‘’]+", " ", q)
     chars = [ch for ch in q if not ch.isspace() and ch not in _STOP_CHARS]
     grams: set[str] = set()
     for i in range(len(chars) - 1):
@@ -635,9 +705,7 @@ async def search(
             LIMIT :k
             """
         ).bindparams(bindparam("ids", expanding=True))
-        rows = (
-            (await session.execute(sql, {"ids": ids, "like": like, "k": limit})).mappings().all()
-        )
+        rows = (await session.execute(sql, {"ids": ids, "like": like, "k": limit})).mappings().all()
 
     # SQLite 没有 JSON_OVERLAPS：在 Python 侧按文档级权限过滤
     allowed_roles = set(roles or [])
@@ -663,16 +731,18 @@ async def search(
 
             scan_bases = hybrid_bases or ids
             scan = (
-                await session.execute(
-                    select(KbChunk)
-                    .where(KbChunk.base_id.in_(scan_bases))
-                    .where(KbChunk.embedding.is_not(None))
-                    .limit(MAX_VEC_SCAN)
+                (
+                    await session.execute(
+                        select(KbChunk)
+                        .where(KbChunk.base_id.in_(scan_bases))
+                        .where(KbChunk.embedding.is_not(None))
+                        .limit(MAX_VEC_SCAN)
+                    )
                 )
-            ).scalars().all()
-            doc_rows = (
-                await session.execute(select(KbDoc).where(KbDoc.base_id.in_(ids)))
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
+            doc_rows = (await session.execute(select(KbDoc).where(KbDoc.base_id.in_(ids)))).scalars().all()
             doc_map = {d.id: d for d in doc_rows}
             scored_vec: list[tuple[float, KbChunk]] = []
             for chunk in scan:
@@ -712,13 +782,9 @@ async def search(
             missing = [h["chunk_id"] for h in hits if h["chunk_id"] and h["chunk_id"] not in by_id]
             extra: dict[str, Any] = {}
             if missing:
-                chunk_rows = (
-                    (await session.execute(select(KbChunk).where(KbChunk.id.in_(missing)))).scalars().all()
-                )
+                chunk_rows = (await session.execute(select(KbChunk).where(KbChunk.id.in_(missing)))).scalars().all()
                 doc_ids = {c.doc_id for c in chunk_rows}
-                docs = (
-                    (await session.execute(select(KbDoc).where(KbDoc.id.in_(doc_ids)))).scalars().all()
-                )
+                docs = (await session.execute(select(KbDoc).where(KbDoc.id.in_(doc_ids)))).scalars().all()
                 doc_map = {d.id: d for d in docs}
                 for c in chunk_rows:
                     d = doc_map.get(c.doc_id)
@@ -762,10 +828,7 @@ async def search(
         need = [r["id"] for r in rows if r["id"] not in vec_map]
         if need:
             try:
-
-                chunk_rows = (
-                    (await session.execute(select(KbChunk).where(KbChunk.id.in_(need)))).scalars().all()
-                )
+                chunk_rows = (await session.execute(select(KbChunk).where(KbChunk.id.in_(need)))).scalars().all()
                 for c in chunk_rows:
                     if c.embedding:
                         vec_map[c.id] = _cosine(qvec, list(c.embedding))
@@ -893,9 +956,7 @@ async def rebuild_base(session: AsyncSession, base: KbBase) -> dict[str, int]:
 
         provider = await resolve_provider(session, get_settings())
         if provider is not None:
-            rows = (
-                (await session.execute(select(KbChunk).where(KbChunk.base_id == base.id))).scalars().all()
-            )
+            rows = (await session.execute(select(KbChunk).where(KbChunk.base_id == base.id))).scalars().all()
             if rows:
                 vectors = await provider.embed([r.text for r in rows])
                 for row, vec in zip(rows, vectors, strict=False):

@@ -65,9 +65,7 @@ async def _build(session: AsyncSession) -> dict[str, Any]:
     # 不是按 id：版本快照要能在 Agent 被改名/重建后仍然对得上名字。
     published = {
         v.agent_name: v.version
-        for v in (
-            await session.execute(select(AgentVersion).where(AgentVersion.status == "published"))
-        ).scalars().all()
+        for v in (await session.execute(select(AgentVersion).where(AgentVersion.status == "published"))).scalars().all()
     }
 
     return {
@@ -108,9 +106,7 @@ async def _build(session: AsyncSession) -> dict[str, Any]:
                 }
                 for b in bases
             ],
-            "workflows": [
-                {"id": w.id, "name": w.name, "enabled": bool(w.enabled)} for w in workflows
-            ],
+            "workflows": [{"id": w.id, "name": w.name, "enabled": bool(w.enabled)} for w in workflows],
             "agents": [
                 {
                     "id": a.name,

@@ -76,9 +76,7 @@ async def env(tmp_path):
 
 
 async def test_down_vote_requires_reason(env) -> None:
-    r = await env["client"].post(
-        "/v1/feedback", headers=_hdr(ME), json={"message_id": 1001, "rating": -1}
-    )
+    r = await env["client"].post("/v1/feedback", headers=_hdr(ME), json={"message_id": 1001, "rating": -1})
     assert r.status_code == 400
     assert "原因" in r.text
 

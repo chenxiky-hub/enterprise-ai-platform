@@ -1780,6 +1780,7 @@ class RuntimeConfig(Base):
 
     __table_args__ = ({"comment": "运行时参数：界面可改，服务端 5 秒内热生效"},)
 
+
 # ============================================================ 知识库（RAG）
 
 
@@ -1968,10 +1969,12 @@ class Flow(Base):
     published_spec: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True, comment="已发布图（不可变快照）；None=从未发布"
     )
-    version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0",
-                                        comment="已发布版本号，0=未发布")
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft", server_default="draft",
-                                        comment="draft / published")
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0", comment="已发布版本号，0=未发布"
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="draft", server_default="draft", comment="draft / published"
+    )
     owner_user_id: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now, server_default=func.now()
@@ -1998,8 +2001,13 @@ class FlowRun(Base):
     flow_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="cx_eap_flows.id")
     flow_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     user_id: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="running", server_default="running",
-                                        comment="running / succeeded / failed / partial")
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="running",
+        server_default="running",
+        comment="running / succeeded / failed / partial",
+    )
     input: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     output: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default="")
@@ -2042,8 +2050,9 @@ class FlowStep(Base):
     node_type: Mapped[str] = mapped_column(String(24), nullable=False, default="", server_default="")
     layer: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     seq: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="ok", server_default="ok",
-                                        comment="ok / failed / skipped")
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="ok", server_default="ok", comment="ok / failed / skipped"
+    )
     input: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     output: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default="")
@@ -2072,9 +2081,7 @@ class Feedback(Base):
     __tablename__ = "cx_eap_feedback"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, comment="fb_ 前缀")
-    message_id: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, comment="被评价的 assistant 消息 id"
-    )
+    message_id: Mapped[int] = mapped_column(BigInteger, nullable=False, comment="被评价的 assistant 消息 id")
     session_id: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
     user_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="投票人")
     rating: Mapped[int] = mapped_column(
@@ -2124,9 +2131,7 @@ class Approval(Base):
     kind: Mapped[str] = mapped_column(
         String(32), nullable=False, comment="类型：tool_grant（工具权限）/ perm_grant（权限点）/ other"
     )
-    target: Mapped[str] = mapped_column(
-        String(128), nullable=False, comment="申请对象：工具名、权限码或自定义标识"
-    )
+    target: Mapped[str] = mapped_column(String(128), nullable=False, comment="申请对象：工具名、权限码或自定义标识")
     payload: Mapped[str] = mapped_column(
         Text, nullable=False, default="", server_default=text("('')"), comment="附加信息（JSON，如申请理由上下文）"
     )
@@ -2134,12 +2139,18 @@ class Approval(Base):
         String(500), nullable=False, default="", server_default=text("('')"), comment="申请人填写的理由"
     )
     status: Mapped[str] = mapped_column(
-        String(16), nullable=False, default="pending", server_default=text("'pending'"),
+        String(16),
+        nullable=False,
+        default="pending",
+        server_default=text("'pending'"),
         comment="状态：pending / approved / rejected / cancelled",
     )
     requested_by: Mapped[str] = mapped_column(String(64), nullable=False, index=True, comment="申请人 users.id")
     requested_name: Mapped[str] = mapped_column(
-        String(64), nullable=False, default="", server_default=text("('')"),
+        String(64),
+        nullable=False,
+        default="",
+        server_default=text("('')"),
         comment="申请人显示名（冗余，防止用户改名后历史不可读）",
     )
     decided_by: Mapped[str] = mapped_column(
@@ -2158,7 +2169,10 @@ class Approval(Base):
     # 写操作审批专用：批准的是"这一次调用"，不是长期权限。
     # args_hash 让"同参数重试"能匹配到同一张单；consumed_at 保证一单只能执行一次。
     args_hash: Mapped[str] = mapped_column(
-        String(64), nullable=False, default="", server_default=text("('')"),
+        String(64),
+        nullable=False,
+        default="",
+        server_default=text("('')"),
         comment="写操作入参指纹（sha256），同参数重试复用同一张单",
     )
     consumed_at: Mapped[datetime | None] = mapped_column(
@@ -2171,7 +2185,11 @@ class Approval(Base):
         DateTime(timezone=True), nullable=False, default=_now, server_default=func.now(), comment="申请时间（UTC）"
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=_now, onupdate=_now, server_default=func.now(),
+        DateTime(timezone=True),
+        nullable=False,
+        default=_now,
+        onupdate=_now,
+        server_default=func.now(),
         comment="更新时间（UTC）",
     )
 
@@ -2266,9 +2284,13 @@ class EvalCase(Base):
     enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("1"), comment="是否启用（停用不参与评测）"
     )
-    created_by: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="",
+    created_by: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="",
+        server_default="",
         comment="创建人 users.id",
-)
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now, server_default=func.now(), comment="创建时间"
     )
@@ -2333,9 +2355,13 @@ class EvalRun(Base):
     detail: Mapped[dict[str, Any]] = mapped_column(
         JSON, nullable=False, default=dict, comment="逐用例明细：case_id/name/scorer/passed/reason/actual/trace_id"
     )
-    created_by: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="",
+    created_by: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False,
+        default="",
+        server_default="",
         comment="触发人 users.id（gate 为发布操作人）",
-)
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now, server_default=func.now(), comment="开始时间"
     )

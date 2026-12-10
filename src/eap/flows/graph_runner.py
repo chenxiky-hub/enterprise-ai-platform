@@ -263,9 +263,11 @@ async def run_with_langgraph(
         "configurable": {"thread_id": ctx.run_id},
     }
     # 恢复时传 Command(resume=...)：LangGraph 从卡住的节点继续，已完成的节点不会重跑
-    payload: Any = Command(resume=resume) if resume is not None else {
-        "input": run_input, "outputs": {}, "status": {}, "errors": {}, "steps": []
-    }
+    payload: Any = (
+        Command(resume=resume)
+        if resume is not None
+        else {"input": run_input, "outputs": {}, "status": {}, "errors": {}, "steps": []}
+    )
     final = await compiled.ainvoke(payload, config=config)
 
     interrupts = final.get("__interrupt__") or ()

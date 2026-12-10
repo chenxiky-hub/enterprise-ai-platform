@@ -43,10 +43,22 @@ async def env(tmp_path):
             [
                 Permission(id="admin:usage:read", code="admin:usage:read", description="看用量"),
                 Role(id="r_cat", code="cat_admin", name="目录管理员"),
-                User(id=ADMIN, username="cat_admin", display_name="管理员", status="active",
-                     user_type="local", department="IT中心"),
-                User(id="u_purchase", username="buyer", display_name="采购员", status="active",
-                     user_type="local", department="采购部"),
+                User(
+                    id=ADMIN,
+                    username="cat_admin",
+                    display_name="管理员",
+                    status="active",
+                    user_type="local",
+                    department="IT中心",
+                ),
+                User(
+                    id="u_purchase",
+                    username="buyer",
+                    display_name="采购员",
+                    status="active",
+                    user_type="local",
+                    department="采购部",
+                ),
             ]
         )
         # 先落用户/厂商，再落有外键的（App.owner_user_id → users.id）：
@@ -55,8 +67,14 @@ async def env(tmp_path):
         s.add_all(
             [
                 ModelVendor(id="v1", name="deepseek", base_url="https://api.deepseek.com/v1"),
-                App(id="app_p", code="purchase", name="采购系统", owner_user_id=ADMIN,
-                    status="active", department="采购部"),
+                App(
+                    id="app_p",
+                    code="purchase",
+                    name="采购系统",
+                    owner_user_id=ADMIN,
+                    status="active",
+                    department="采购部",
+                ),
             ]
         )
         await s.flush()
@@ -117,16 +135,20 @@ async def test_catalog_version_is_lightweight(env) -> None:
 
 async def test_department_split_by_app_and_user(env) -> None:
     """按应用口径：应用归属部门；按使用人口径：使用人所在部门。两者不能混。"""
-    by_app = (await env["client"].get(
-        "/v1/admin/usage/by-department", headers=_hdr(ADMIN), params={"days": 7, "basis": "app"}
-    )).json()
+    by_app = (
+        await env["client"].get(
+            "/v1/admin/usage/by-department", headers=_hdr(ADMIN), params={"days": 7, "basis": "app"}
+        )
+    ).json()
     app_map = {i["department"]: i for i in by_app["items"]}
     assert app_map["采购部"]["calls"] == 1 and app_map["采购部"]["cost"] == 1.0
     assert app_map["平台内对话 / 未归因"]["calls"] == 2
 
-    by_user = (await env["client"].get(
-        "/v1/admin/usage/by-department", headers=_hdr(ADMIN), params={"days": 7, "basis": "user"}
-    )).json()
+    by_user = (
+        await env["client"].get(
+            "/v1/admin/usage/by-department", headers=_hdr(ADMIN), params={"days": 7, "basis": "user"}
+        )
+    ).json()
     user_map = {i["department"]: i for i in by_user["items"]}
     assert user_map["采购部"]["calls"] == 2  # 采购员发起的两条
     assert user_map["IT中心"]["calls"] == 1

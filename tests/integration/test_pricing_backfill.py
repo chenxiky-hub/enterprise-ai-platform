@@ -55,8 +55,14 @@ async def env(tmp_path):
         s.add_all(
             [
                 Role(id="r_price", code="price_admin", name="定价管理员"),
-                User(id=ADMIN, username="price_admin", display_name="管理员", status="active",
-                     user_type="local", department="IT中心"),
+                User(
+                    id=ADMIN,
+                    username="price_admin",
+                    display_name="管理员",
+                    status="active",
+                    user_type="local",
+                    department="IT中心",
+                ),
             ]
         )
         await s.flush()
@@ -79,7 +85,8 @@ async def env(tmp_path):
 
 async def test_zero_price_rejected(env) -> None:
     r = await env["client"].post(
-        "/v1/admin/model-prices", headers=_hdr(ADMIN),
+        "/v1/admin/model-prices",
+        headers=_hdr(ADMIN),
         json={"model_id": "deepseek-chat", "input_per_mtok": 0, "output_per_mtok": 0},
     )
     assert r.status_code == 400
@@ -88,7 +95,8 @@ async def test_zero_price_rejected(env) -> None:
 
 async def test_price_created_and_resolved(env) -> None:
     r = await env["client"].post(
-        "/v1/admin/model-prices", headers=_hdr(ADMIN),
+        "/v1/admin/model-prices",
+        headers=_hdr(ADMIN),
         json={"model_id": "deepseek-chat", "input_per_mtok": 2, "output_per_mtok": 8, "note": "官网"},
     )
     assert r.status_code == 200
@@ -116,11 +124,13 @@ async def test_duplicate_effective_from_conflicts(env) -> None:
     sm = async_sessionmaker(engine, expire_on_commit=False)
     moment = datetime(2026, 11, 1, tzinfo=UTC)
     async with sm() as s:
-        s.add(ModelPrice(id="mp_a", model_id="deepseek-chat", input_per_mtok=2, output_per_mtok=8,
-                         effective_from=moment))
+        s.add(
+            ModelPrice(id="mp_a", model_id="deepseek-chat", input_per_mtok=2, output_per_mtok=8, effective_from=moment)
+        )
         await s.commit()
-        s.add(ModelPrice(id="mp_b", model_id="deepseek-chat", input_per_mtok=3, output_per_mtok=9,
-                         effective_from=moment))
+        s.add(
+            ModelPrice(id="mp_b", model_id="deepseek-chat", input_per_mtok=3, output_per_mtok=9, effective_from=moment)
+        )
         with pytest.raises(IntegrityError):
             await s.commit()
     await engine.dispose()
@@ -139,8 +149,7 @@ async def test_backfilled_rows_are_visible(env) -> None:
         s.add_all(
             [
                 LlmUsage(trace_id="b1", user_id=ADMIN, total_tokens=1000, cost=0.5, created_at=now),
-                LlmUsage(trace_id="b2", user_id=ADMIN, total_tokens=1000, cost=0.25, created_at=now,
-                         backfilled_at=now),
+                LlmUsage(trace_id="b2", user_id=ADMIN, total_tokens=1000, cost=0.25, created_at=now, backfilled_at=now),
             ]
         )
         await s.commit()

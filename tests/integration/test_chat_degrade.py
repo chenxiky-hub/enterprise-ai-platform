@@ -83,11 +83,11 @@ async def env(tmp_path, monkeypatch):
     primary_calls: list[int] = []
     monkeypatch.setattr(
         "eap.chat.service.build_provider_for",
-        lambda _settings, vendor: (FailProvider(primary_calls) if vendor.name == "v1" else BackupProvider()),
+        lambda _settings, vendor: FailProvider(primary_calls) if vendor.name == "v1" else BackupProvider(),
     )
     monkeypatch.setattr(
         "eap.chat.fallback.build_provider_for",
-        lambda _settings, vendor: (FailProvider(primary_calls) if vendor.name == "v1" else BackupProvider()),
+        lambda _settings, vendor: FailProvider(primary_calls) if vendor.name == "v1" else BackupProvider(),
     )
     from eap.chat import stickiness
 

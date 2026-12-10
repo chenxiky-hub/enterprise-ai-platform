@@ -32,7 +32,6 @@ REFRESH_TTL_D = 14
 log = logging.getLogger(__name__)
 
 
-
 _IP_RE = re.compile(r"request ip=([0-9a-fA-F\.:]+)")
 
 

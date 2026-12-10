@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -74,12 +73,12 @@ def _grep(pattern: str, paths: list[str]) -> list[str]:
     return hits[:5]
 
 
-
 def _weak_password_hits() -> list[str]:
     """用候选弱口令去校验库里的 hash。真检查，不是看配置文件。"""
-    code = """
+    code = (
+        """
 import asyncio, sys
-sys.path.insert(0, r"%s/src")
+sys.path.insert(0, r"__ROOT__/src")
 from sqlalchemy import select
 from eap.db.base import build_engine, build_sessionmaker
 from eap.db.models import User
@@ -110,7 +109,8 @@ async def main():
     print(",".join(hits))
 
 asyncio.run(main())
-""" % ROOT
+"""
+    ).replace("__ROOT__", str(ROOT))
     try:
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180)
         raw = (out.stdout or "").strip().splitlines()
@@ -122,9 +122,10 @@ asyncio.run(main())
 
 def _timeout_settings() -> dict:
     """从真实配置对象读超时（不是从源码里 grep，容易匹配到 socket_timeout 之类的干扰项）。"""
-    code = """
+    code = (
+        """
 import json, sys
-sys.path.insert(0, r"%s/src")
+sys.path.insert(0, r"__ROOT__/src")
 from eap.settings import get_settings
 st = get_settings()
 chat = getattr(st, "chat", None)
@@ -138,7 +139,8 @@ out = {
     "数据库": float(getattr(getattr(st, "db", None), "statement_timeout_ms", 0) or 0) / 1000.0,
 }
 print(json.dumps(out))
-""" % ROOT
+"""
+    ).replace("__ROOT__", str(ROOT))
     try:
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
         line = (out.stdout or "").strip().splitlines()
@@ -165,8 +167,13 @@ def check_security(r: Report) -> None:
     # 主密钥强度
     m = re.search(r"EAP_SECURITY__SECRET_KEY=(\S+)", env)
     if not m:
-        r.add(c, "AES 主密钥", FAIL, "未配置 EAP_SECURITY__SECRET_KEY，加密写入会被拒绝",
-              "生成 32+ 字节随机串写入 .env，并纳入备份")
+        r.add(
+            c,
+            "AES 主密钥",
+            FAIL,
+            "未配置 EAP_SECURITY__SECRET_KEY，加密写入会被拒绝",
+            "生成 32+ 字节随机串写入 .env，并纳入备份",
+        )
     elif len(m.group(1)) < 32:
         r.add(c, "AES 主密钥", WARN, f"长度 {len(m.group(1))}（建议 ≥32）", "换成长随机串（注意：换密钥=存量密文作废）")
     else:
@@ -185,36 +192,56 @@ def check_security(r: Report) -> None:
     # CORS
     cors = _grep(r"allow_origins", ["src/eap/platform_gateway"])
     wide = any('"\\*"' in h or "'*'" in h for h in cors)
-    r.add(c, "跨域策略", FAIL if wide else (PASS if cors else WARN),
-          "允许任意来源（*）" if wide else ("已显式配置白名单" if cors else "未找到 CORS 配置"),
-          "生产必须白名单，不能用 *")
+    r.add(
+        c,
+        "跨域策略",
+        FAIL if wide else (PASS if cors else WARN),
+        "允许任意来源（*）" if wide else ("已显式配置白名单" if cors else "未找到 CORS 配置"),
+        "生产必须白名单，不能用 *",
+    )
 
     # 限流
     rl = _grep(r"rate.?limit|limiter|slowapi", ["src/eap"])
-    r.add(c, "接口限流", PASS if rl else FAIL, rl[0] if rl else "未发现限流中间件",
-          "登录/模型/工具三类接口加限流（可按用户+IP 双维度）")
+    r.add(
+        c,
+        "接口限流",
+        PASS if rl else FAIL,
+        rl[0] if rl else "未发现限流中间件",
+        "登录/模型/工具三类接口加限流（可按用户+IP 双维度）",
+    )
 
     # 写操作风险闸门
     wr = _grep(r"write_requires_approval", ["src/eap"])
-    r.add(c, "写操作闸门", PASS if wr else FAIL, wr[0] if wr else "未发现写操作审批开关",
-          "写工具必须走审批（已具备，确认默认开启）")
+    r.add(
+        c,
+        "写操作闸门",
+        PASS if wr else FAIL,
+        wr[0] if wr else "未发现写操作审批开关",
+        "写工具必须走审批（已具备，确认默认开启）",
+    )
 
     # 内容安全
     cs = _grep(r"guardrail|moderation|内容安全|敏感词", ["src/eap"])
-    r.add(c, "内容安全", PASS if cs else FAIL, cs[0] if cs else "检索侧只有注入模式，输出侧无护栏",
-          "对话与编排输出加敏感词/合规拦截（可先做词表 + 拒答模板）")
+    r.add(
+        c,
+        "内容安全",
+        PASS if cs else FAIL,
+        cs[0] if cs else "检索侧只有注入模式，输出侧无护栏",
+        "对话与编排输出加敏感词/合规拦截（可先做词表 + 拒答模板）",
+    )
 
     # 审计
     au = _grep(r"record_audit|AuditLog", ["src/eap"])
-    r.add(c, "操作审计", PASS if au else FAIL, au[0] if au else "未发现审计写入",
-          "审批/授权/密钥类操作必须留痕")
+    r.add(c, "操作审计", PASS if au else FAIL, au[0] if au else "未发现审计写入", "审批/授权/密钥类操作必须留痕")
 
 
 def check_reliability(r: Report) -> None:
     c = "可靠性"
     # 健康检查
     hz = _grep(r"healthz", ["src/eap"])
-    r.add(c, "健康检查", PASS if hz else FAIL, hz[0] if hz else "/healthz 缺失", "提供 /healthz 与 /readyz（含 DB 探测）")
+    r.add(
+        c, "健康检查", PASS if hz else FAIL, hz[0] if hz else "/healthz 缺失", "提供 /healthz 与 /readyz（含 DB 探测）"
+    )
 
     # 优雅关闭
     sd = _grep(r"lifespan|shutdown", ["src/eap/platform_gateway"])
@@ -243,19 +270,30 @@ def check_reliability(r: Report) -> None:
 
     # 幂等
     idem = _grep(r"args_hash|idempot", ["src/eap"])
-    r.add(c, "写操作幂等", PASS if idem else WARN, idem[0] if idem else "未见幂等键", "写操作以 run+tool+args_hash 幂等")
+    r.add(
+        c, "写操作幂等", PASS if idem else WARN, idem[0] if idem else "未见幂等键", "写操作以 run+tool+args_hash 幂等"
+    )
 
     # 单点
-    r.add(c, "单点风险", WARN, "单机部署：App+MySQL+Dify 同机，无副本",
-          "接受（已决定不做微服务），但必须配异地备份")
+    r.add(c, "单点风险", WARN, "单机部署：App+MySQL+Dify 同机，无副本", "接受（已决定不做微服务），但必须配异地备份")
 
     # 备份
     bk = (ROOT / "scripts" / "backup_secrets.py").exists()
-    r.add(c, "凭据备份", PASS if bk else FAIL, "scripts/backup_secrets.py 存在" if bk else "无备份脚本",
-          "已具备，需挂定时任务")
+    r.add(
+        c,
+        "凭据备份",
+        PASS if bk else FAIL,
+        "scripts/backup_secrets.py 存在" if bk else "无备份脚本",
+        "已具备，需挂定时任务",
+    )
     dbbk = _grep(r"mysqldump", ["scripts"])
-    r.add(c, "数据库备份自动化", PASS if dbbk else FAIL, dbbk[0] if dbbk else "只有手工命令，无脚本/定时",
-          "加 scripts/backup_db.py + 计划任务，保留 N 天")
+    r.add(
+        c,
+        "数据库备份自动化",
+        PASS if dbbk else FAIL,
+        dbbk[0] if dbbk else "只有手工命令，无脚本/定时",
+        "加 scripts/backup_db.py + 计划任务，保留 N 天",
+    )
 
 
 def check_data(r: Report) -> None:
@@ -269,7 +307,13 @@ def check_data(r: Report) -> None:
 
     # 唯一键
     uniq = len(re.findall(r"UniqueConstraint", models))
-    r.add(c, "唯一约束", PASS if uniq >= 5 else WARN, f"{uniq} 处 UniqueConstraint", "关键不变量（单价/订阅/用户名）必须有唯一键")
+    r.add(
+        c,
+        "唯一约束",
+        PASS if uniq >= 5 else WARN,
+        f"{uniq} 处 UniqueConstraint",
+        "关键不变量（单价/订阅/用户名）必须有唯一键",
+    )
 
     # 软删
     soft = len(re.findall(r"deleted_at|is_deleted", models))
@@ -297,14 +341,23 @@ def check_observability(r: Report) -> None:
     alert = _grep(r"evaluate_alerts|告警", ["src/eap"])
     ding = _grep(r"dingtalk.*send|robot", ["src/eap/notify", "src/eap/dingtalk"])
     pushed = bool(alert) and bool(ding)
-    r.add(c, "告警推送", PASS if pushed else FAIL,
-          "已有阈值评估 + 钉钉通道" if pushed else "有告警记录，但未推送到人（TD-024）",
-          "配额/成本/成功率三类告警推钉钉群")
+    r.add(
+        c,
+        "告警推送",
+        PASS if pushed else FAIL,
+        "已有阈值评估 + 钉钉通道" if pushed else "有告警记录，但未推送到人（TD-024）",
+        "配额/成本/成功率三类告警推钉钉群",
+    )
 
     # 日志
     logs = _grep(r"rotate|LOG_MAX_MB", ["scripts/supervisor.py"])
-    r.add(c, "日志轮转", PASS if logs else FAIL, logs[0] if logs else "日志只 append，永不轮转（会吃满磁盘）",
-          "按大小轮转 + 保留 N 天")
+    r.add(
+        c,
+        "日志轮转",
+        PASS if logs else FAIL,
+        logs[0] if logs else "日志只 append，永不轮转（会吃满磁盘）",
+        "按大小轮转 + 保留 N 天",
+    )
 
 
 def check_ux(r: Report) -> None:
@@ -313,10 +366,17 @@ def check_ux(r: Report) -> None:
     files = list(web.rglob("*.tsx"))
     text = "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in files)
 
-    r.add(c, "加载态", PASS if "animate-spin" in text else FAIL, "存在 loading 指示" if "animate-spin" in text else "缺加载态")
+    r.add(
+        c,
+        "加载态",
+        PASS if "animate-spin" in text else FAIL,
+        "存在 loading 指示" if "animate-spin" in text else "缺加载态",
+    )
     r.add(c, "错误边界", PASS if "MessageErrorBoundary" in text else WARN, "消息级边界已加（v0.81.0）")
     r.add(c, "空态提示", PASS if "暂无" in text or "还没有" in text else WARN, "存在空态文案")
-    r.add(c, "可复制 ID", PASS if "clipboard" in text else WARN, "关键 ID 可复制" if "clipboard" in text else "缺复制入口")
+    r.add(
+        c, "可复制 ID", PASS if "clipboard" in text else WARN, "关键 ID 可复制" if "clipboard" in text else "缺复制入口"
+    )
     r.add(c, "水印", PASS if "Watermark" in text else WARN, "全站水印（v0.79.3）")
     # 时间口径
     tz = _grep(r"formatTime|\\bZ\\b", ["web/src/lib/time.ts"])
@@ -326,7 +386,12 @@ def check_ux(r: Report) -> None:
 def check_ops(r: Report) -> None:
     c = "运维"
     r.add(c, "启动/停止脚本", PASS if (ROOT / "scripts" / "service.py").exists() else FAIL, "scripts/service.py")
-    r.add(c, "守护任务", PASS if (ROOT / "scripts" / "supervisor.py").exists() else WARN, "计划任务每分钟自愈（stop 会禁用）")
+    r.add(
+        c,
+        "守护任务",
+        PASS if (ROOT / "scripts" / "supervisor.py").exists() else WARN,
+        "计划任务每分钟自愈（stop 会禁用）",
+    )
     ci = list((ROOT / ".workflow").glob("*.yml")) + list((ROOT / ".github" / "workflows").glob("*.yml"))
     r.add(
         c,
@@ -336,8 +401,14 @@ def check_ops(r: Report) -> None:
         "接 runner 并在每次 push 上跑 lint+pytest+schema+前端构建",
     )
     r.add(c, "配置项文档", PASS if (ROOT / "docs" / "CONFIGURATION.md").exists() else FAIL, "docs/CONFIGURATION.md")
-    r.add(c, "备份清单", PASS if "flow-checkpoints.sqlite" in _read("docs/HANDOFF.md") else WARN,
-          "HANDOFF 已包含 checkpointer 备份项" if "flow-checkpoints.sqlite" in _read("docs/HANDOFF.md") else "备份清单不全")
+    r.add(
+        c,
+        "备份清单",
+        PASS if "flow-checkpoints.sqlite" in _read("docs/HANDOFF.md") else WARN,
+        "HANDOFF 已包含 checkpointer 备份项"
+        if "flow-checkpoints.sqlite" in _read("docs/HANDOFF.md")
+        else "备份清单不全",
+    )
 
 
 def check_docs(r: Report) -> None:
@@ -422,7 +493,10 @@ def main() -> int:
 
     fails = [i for i in r.items if i.status == FAIL]
     warns = [i for i in r.items if i.status == WARN]
-    print(f"检查 {len(r.items)} 项 · PASS {len(r.items) - len(fails) - len(warns)} / WARN {len(warns)} / FAIL {len(fails)}")
+    print(
+        f"检查 {len(r.items)} 项 · PASS {len(r.items) - len(fails) - len(warns)}"
+        f" / WARN {len(warns)} / FAIL {len(fails)}"
+    )
     for i in fails:
         print(f"  ❌ {i.category} · {i.name}：{i.evidence}")
     if not a.check:

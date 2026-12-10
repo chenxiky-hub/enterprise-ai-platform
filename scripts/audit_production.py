@@ -98,7 +98,9 @@ def check_endpoint_auth(rep: Report) -> None:
             continue
         # 别名 → 是否要求权限点
         perm_alias = set(re.findall(r"^(\w+)\s*=\s*Depends\(\s*require_permission\(", text, re.M))
-        id_alias = set(re.findall(r"^(\w+)\s*=\s*Depends\(\s*(?:get_identity|current_identity|optional_identity)", text, re.M))
+        id_alias = set(
+            re.findall(r"^(\w+)\s*=\s*Depends\(\s*(?:get_identity|current_identity|optional_identity)", text, re.M)
+        )
         router_guard = bool(re.search(r"APIRouter\([^)]*dependencies\s*=", text, re.S))
         lines = text.splitlines()
         for i, line in enumerate(lines):
@@ -299,9 +301,12 @@ def to_markdown(rep: Report) -> str:
         "",
         "## 概览",
         "",
-        f"- 端点总数 **{rep.stats.get('endpoints', 0)}**，其中显式挂了权限校验 **{rep.stats.get('endpoints_guarded', 0)}**",
-        f"- API 模块 **{rep.stats.get('api_files', 0)}** 个，测试中出现过的 **{rep.stats.get('api_files_with_tests', 0)}** 个",
-        f"- `/healthz`：{'有' if rep.stats.get('healthz') else '无'} · `/readyz`：{'有' if rep.stats.get('readyz') else '**无**'}",
+        f"- 端点总数 **{rep.stats.get('endpoints', 0)}**，"
+        f"其中显式挂了权限校验 **{rep.stats.get('endpoints_guarded', 0)}**",
+        f"- API 模块 **{rep.stats.get('api_files', 0)}** 个，"
+        f"测试中出现过的 **{rep.stats.get('api_files_with_tests', 0)}** 个",
+        f"- `/healthz`：{'有' if rep.stats.get('healthz') else '无'}"
+        f" · `/readyz`：{'有' if rep.stats.get('readyz') else '**无**'}",
         "",
         "## 按严重级别",
         "",
@@ -341,7 +346,11 @@ def main() -> int:
         check(rep)
 
     if a.json:
-        print(json.dumps({"stats": rep.stats, "findings": [asdict(f) for f in rep.findings]}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"stats": rep.stats, "findings": [asdict(f) for f in rep.findings]}, ensure_ascii=False, indent=2
+            )
+        )
         return 0
 
     md = to_markdown(rep)

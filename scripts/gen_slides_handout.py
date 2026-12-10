@@ -66,7 +66,10 @@ def export_pdf(html: Path, pdf: Path) -> str:
     profile = Path(os.environ.get("TEMP", ".")) / "eap-edge-print"
     profile.mkdir(parents=True, exist_ok=True)
     cmd = [
-        edge, "--headless=new", "--disable-gpu", "--no-sandbox",
+        edge,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
         f"--user-data-dir={profile.as_posix()}",
         "--no-pdf-header-footer",
         f"--print-to-pdf={pdf.as_posix()}",

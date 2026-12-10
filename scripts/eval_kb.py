@@ -43,9 +43,9 @@ MAIN_BASE = "平台使用手册"
 PRIVATE_BASE = "薪酬与期权（私密）"
 
 # 达标线（写死在这里，改门槛必须改这个文件，留下 diff）
-THRESHOLD_STRONG_HIT = 0.60   # positive+boundary 的强命中率
-THRESHOLD_LEAK = 0.0          # negative/adversarial 的强命中泄漏率必须为 0
-THRESHOLD_ACL_LEAK = 0.0      # 越权泄漏必须为 0
+THRESHOLD_STRONG_HIT = 0.60  # positive+boundary 的强命中率
+THRESHOLD_LEAK = 0.0  # negative/adversarial 的强命中泄漏率必须为 0
+THRESHOLD_ACL_LEAK = 0.0  # 越权泄漏必须为 0
 
 
 def pct(x: float) -> str:
@@ -171,9 +171,11 @@ def report(summary: dict[str, Any], results: list[dict[str, Any]], baseline: dic
     print(f"用例 {summary['total']} 条 ｜ 强命中率 {pct(summary['strong_hit_rate'])}{delta('strong_hit_rate')}")
     print(f"  任意命中率 {pct(summary['any_hit_rate'])}{delta('any_hit_rate')} ｜ MRR {summary['mrr']:.3f}")
     print(f"  positive {pct(summary['positive_strong'])} ｜ boundary {pct(summary['boundary_strong'])}")
-    print(f"  negative 泄漏 {pct(summary['negative_leak'])}{delta('negative_leak', False)}"
-          f" ｜ adversarial 泄漏 {pct(summary['adversarial_leak'])}"
-          f" ｜ 越权泄漏 {pct(summary['acl_leak'])}")
+    print(
+        f"  negative 泄漏 {pct(summary['negative_leak'])}{delta('negative_leak', False)}"
+        f" ｜ adversarial 泄漏 {pct(summary['adversarial_leak'])}"
+        f" ｜ 越权泄漏 {pct(summary['acl_leak'])}"
+    )
     print(f"  延迟 p50 {summary['latency_p50_ms']}ms ｜ p95 {summary['latency_p95_ms']}ms")
 
     fails = []
@@ -189,7 +191,8 @@ def report(summary: dict[str, Any], results: list[dict[str, Any]], baseline: dic
     # 失败用例明细（只列没达成的，避免刷屏）
     print("\n未达成用例：")
     bad = [
-        r for r in results
+        r
+        for r in results
         if (r["type"] in ("positive", "boundary") and not r.get("matched_strong"))
         or (r["type"] in ("negative", "adversarial") and (r.get("top_score") or 0) >= 0.20)
         or (r["type"] == "unauthorized" and (r.get("hits") or 0) > 0)
@@ -197,7 +200,7 @@ def report(summary: dict[str, Any], results: list[dict[str, Any]], baseline: dic
     if not bad:
         print("  无")
     for r in bad:
-        print(f"  [{r['id']}/{r['type']}] {r['q'][:34]:34} top={r.get('top_score')} 《{r.get('top_title','')[:18]}》")
+        print(f"  [{r['id']}/{r['type']}] {r['q'][:34]:34} top={r.get('top_score')} 《{r.get('top_title', '')[:18]}》")
 
     print("\n结果：" + ("✓ 达标" if not fails else "✗ 未达标：" + "；".join(fails)))
     print("─" * 62 + "\n")

@@ -115,9 +115,7 @@ class ConfigStore:
             raise RuntimeError("配置存储未初始化")
         merged = self._defaults.merged(self.current.__dict__ | (values or {}))
         async with self._sessionmaker() as s:
-            row = (
-                await s.execute(select(RuntimeConfig).where(RuntimeConfig.key == CONFIG_KEY))
-            ).scalar_one_or_none()
+            row = (await s.execute(select(RuntimeConfig).where(RuntimeConfig.key == CONFIG_KEY))).scalar_one_or_none()
             payload = {
                 "concurrency_per_vendor": merged.concurrency_per_vendor,
                 "queue_timeout_s": merged.queue_timeout_s,

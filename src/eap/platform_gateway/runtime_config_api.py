@@ -44,9 +44,7 @@ class ResilienceIn(BaseModel):
     retry_base_ms: int = Field(400, ge=100, le=5000, description="重试基础间隔，指数退避 + 抖动")
     fallback_model: str = Field("", description="兼容旧配置的单级降级目标；链非空时以链为准")
     # 新增字段默认 None：老客户端只发原有七项时，不会把库里的降级链清空
-    fallback_chain: list[str] | None = Field(
-        None, description="对话类请求的降级链（按序尝试，目录 id）"
-    )
+    fallback_chain: list[str] | None = Field(None, description="对话类请求的降级链（按序尝试，目录 id）")
     fallback_chain_tools: list[str] | None = Field(
         None, description="工具调用型请求的降级链；留空=按能力过滤后复用主链"
     )
@@ -91,6 +89,7 @@ async def update_config(
                 )
     cfg = await get_store().save(values, actor=getattr(actor, "user_id", ""))
     return {"ok": True, "config": cfg.__dict__, "note": "已生效（下一次调用即使用新参数）"}
+
 
 # ---------------------------------------------------------------- 向量检索（embedding）
 
@@ -174,6 +173,7 @@ async def test_embedding(
         return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     dim = len(vectors[0]) if vectors else 0
     return {"ok": True, "dim": dim, "model": provider.model, "base_url": provider.base_url}
+
 
 # ---------------------------------------------------------------- 向量库（vector 模式用）
 
@@ -259,4 +259,3 @@ async def test_vector_store(
     except Exception as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
     return {"ok": True, "collection": store.cfg.collection, "dim": store.cfg.dim, "base_url": store.cfg.base_url}
-

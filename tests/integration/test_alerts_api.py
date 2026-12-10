@@ -69,11 +69,13 @@ async def test_rule_crud_and_event_lifecycle(env):
     c, sm = env
 
     # ① 建规则：错误率 ≥ 20%，窗口 5 分钟
-    r = (await c.post(
-        "/v1/admin/alerts/rules",
-        json={"name": "错误率过高", "metric": "error_rate", "threshold": 0.2, "window_s": 300, "min_calls": 5},
-        headers=HDR,
-    )).json()
+    r = (
+        await c.post(
+            "/v1/admin/alerts/rules",
+            json={"name": "错误率过高", "metric": "error_rate", "threshold": 0.2, "window_s": 300, "min_calls": 5},
+            headers=HDR,
+        )
+    ).json()
     assert r["metric"] == "error_rate" and r["enabled"] is True
     rule_id = r["id"]
 
@@ -171,11 +173,13 @@ async def test_acceptance_alert_within_30s(env):
 
     c, sm = env
 
-    r = (await c.post(
-        "/v1/admin/alerts/rules",
-        json={"name": "错误率过高", "metric": "error_rate", "threshold": 0.2, "window_s": 60, "min_calls": 5},
-        headers=HDR,
-    )).json()
+    r = (
+        await c.post(
+            "/v1/admin/alerts/rules",
+            json={"name": "错误率过高", "metric": "error_rate", "threshold": 0.2, "window_s": 60, "min_calls": 5},
+            headers=HDR,
+        )
+    ).json()
     assert r["id"]
 
     # 启动真实评估循环（1 秒一轮，远快于生产的 30 秒——同一套代码路径）

@@ -74,7 +74,7 @@ def test_fixed_without_version_is_rejected(tmp_path, monkeypatch, capsys):
 
 
 def test_pending_without_review_date_is_rejected(tmp_path, monkeypatch, capsys):
-    """"以后考虑"必须落成具体日期，否则等于永远不考虑。"""
+    """ "以后考虑"必须落成具体日期，否则等于永远不考虑。"""
     doc = _write(
         tmp_path,
         "| ID | 主题 | 现状 | 影响 | 建议 | 状态 | 复查日期 |\n"

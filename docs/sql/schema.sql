@@ -11,9 +11,9 @@
 --   唯一例外是框架表 `alembic_version`（Alembic 自身约定，不参与改名）。
 --
 -- **表数口径**（避免"文档 20 / 实库 21"这类误会）：
---   本文件只列**业务表** 45 张。
+--   本文件只列**业务表** 49 张。
 --   实库里还会多一张框架表 `alembic_version`（Alembic 记录迁移版本用，不是业务模型），
---   所以 information_schema 里看到的是 45 + 1 = 46 张。
+--   所以 information_schema 里看到的是 49 + 1 = 50 张。
 --   核对命令：python scripts/check_schema.py
 --
 -- 说明：
@@ -67,6 +67,56 @@ CREATE TABLE IF NOT EXISTS cx_eap_agent_versions (
 	CONSTRAINT uk_agent_version UNIQUE (agent_name, version),
 	KEY `ix_agent_version_name` (`agent_name`, `version`)
 ) COMMENT='Agent 版本快照：回答''当时用的是哪一版提示词''';
+
+-- ---------------------------------------------------------------------------
+-- cx_eap_alert_events：监控告警事件：open/ack/closed + 责任人 + 关联链路
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cx_eap_alert_events (
+	id VARCHAR(64) NOT NULL COMMENT '事件 ID（uuid hex）', 
+	rule_id VARCHAR(64) NOT NULL COMMENT '触发规则（逻辑外键，不挂 FK）', 
+	rule_name VARCHAR(96) NOT NULL COMMENT '规则名快照（规则删除后仍可读）', 
+	metric VARCHAR(24) NOT NULL COMMENT '触发的指标', 
+	threshold FLOAT NOT NULL COMMENT '阈值快照', 
+	value FLOAT NOT NULL COMMENT '触发时实测值' DEFAULT 0, 
+	sample_calls INTEGER NOT NULL COMMENT '窗口内调用数（评估样本量）' DEFAULT 0, 
+	window_s INTEGER NOT NULL COMMENT '统计窗口（秒）' DEFAULT 300, 
+	state VARCHAR(16) NOT NULL COMMENT '状态：open / ack / closed' DEFAULT 'open', 
+	owner VARCHAR(64) NOT NULL COMMENT '责任人（确认人 users.id）' DEFAULT '', 
+	trace_id VARCHAR(32) NOT NULL COMMENT '最近一条失败调用的链路 ID（点进链路排查）' DEFAULT '', 
+	detail JSON NOT NULL COMMENT '现场快照：错误 Top、过滤条件、各分位延迟', 
+	created_at DATETIME NOT NULL DEFAULT (now()), 
+	ack_at DATETIME COMMENT '确认时间', 
+	ack_by VARCHAR(64) COMMENT '确认人 users.id', 
+	closed_at DATETIME COMMENT '关闭时间', 
+	closed_by VARCHAR(64) COMMENT '关闭人 users.id', 
+	PRIMARY KEY (id),
+	KEY `ix_cx_eap_alert_events_rule` (`rule_id`, `created_at`),
+	KEY `ix_cx_eap_alert_events_state` (`state`, `created_at`)
+) COMMENT='监控告警事件：open/ack/closed + 责任人 + 关联链路';
+
+-- ---------------------------------------------------------------------------
+-- cx_eap_alert_rules：监控告警规则：窗口指标阈值（对照 HLD 3.2 有状态告警）
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cx_eap_alert_rules (
+	id VARCHAR(64) NOT NULL COMMENT '规则 ID（uuid hex）', 
+	name VARCHAR(96) NOT NULL COMMENT '规则名（进告警文案）', 
+	metric VARCHAR(24) NOT NULL COMMENT '指标：error_rate / p95_ms / calls_per_min / cost_per_call', 
+	comparator VARCHAR(4) NOT NULL COMMENT '比较符：gte（暂只支持大于等于）' DEFAULT 'gte', 
+	threshold FLOAT NOT NULL COMMENT '阈值', 
+	window_s INTEGER NOT NULL COMMENT '统计窗口（秒）' DEFAULT 300, 
+	min_calls INTEGER NOT NULL COMMENT '最小样本量：窗口内调用不足不评估（防误报）' DEFAULT 5, 
+	filter_vendor VARCHAR(64) NOT NULL COMMENT '限厂商标识（空=不限）' DEFAULT '', 
+	filter_model VARCHAR(96) NOT NULL COMMENT '限模型目录 id（空=不限）' DEFAULT '', 
+	filter_agent VARCHAR(64) NOT NULL COMMENT '限 Agent 名（空=不限）' DEFAULT '', 
+	filter_app VARCHAR(64) NOT NULL COMMENT '限来源应用 id（空=不限）' DEFAULT '', 
+	enabled BOOL NOT NULL COMMENT '是否启用' DEFAULT true, 
+	notify BOOL NOT NULL COMMENT '触发时是否钉钉推送' DEFAULT true, 
+	created_by VARCHAR(64) NOT NULL COMMENT '创建人 users.id' DEFAULT '', 
+	created_at DATETIME NOT NULL DEFAULT (now()), 
+	updated_at DATETIME NOT NULL DEFAULT (now()), 
+	PRIMARY KEY (id),
+	KEY `ix_cx_eap_alert_rules_enabled` (`enabled`, `metric`)
+) COMMENT='监控告警规则：窗口指标阈值（对照 HLD 3.2 有状态告警）';
 
 -- ---------------------------------------------------------------------------
 -- cx_eap_approvals：审批中心：申请/审批/意见全留痕，审批通过后落到 user_permissions
@@ -172,6 +222,48 @@ CREATE TABLE IF NOT EXISTS cx_eap_dingtalk_sync_logs (
 ) COMMENT='钉钉同步记录：可追溯每次同步的规模与失败原因';
 
 -- ---------------------------------------------------------------------------
+-- cx_eap_eval_cases：评测用例（golden set）：L1 门禁冒烟 / L2 全量回归
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cx_eap_eval_cases (
+	id VARCHAR(64) NOT NULL COMMENT '用例 ID（ec_ + uuid hex）', 
+	agent_name VARCHAR(64) NOT NULL COMMENT '目标 Agent（逻辑外键不挂 FK，与 AlertEvent.rule_id 同理）', 
+	name VARCHAR(128) NOT NULL COMMENT '用例名（进报告与失败明细）', 
+	level VARCHAR(4) NOT NULL COMMENT '级别：L1（门禁冒烟）/ L2（全量回归）' DEFAULT 'L2', 
+	scorer VARCHAR(16) NOT NULL COMMENT '判分器：exact / contains / llm' DEFAULT 'contains', 
+	input TEXT NOT NULL COMMENT '发给 Agent 的用户输入' DEFAULT (''), 
+	expected TEXT NOT NULL COMMENT '期望：exact=期望全文；contains=每行一个关键词；llm=判定标准描述' DEFAULT (''), 
+	enabled BOOL NOT NULL COMMENT '是否启用（停用不参与评测）' DEFAULT 1, 
+	created_by VARCHAR(64) NOT NULL COMMENT '创建人 users.id' DEFAULT '', 
+	created_at DATETIME NOT NULL COMMENT '创建时间' DEFAULT (now()), 
+	updated_at DATETIME NOT NULL COMMENT '更新时间' DEFAULT (now()), 
+	PRIMARY KEY (id),
+	KEY `ix_cx_eap_eval_cases_agent` (`agent_name`, `level`, `enabled`)
+) COMMENT='评测用例（golden set）：L1 门禁冒烟 / L2 全量回归';
+
+-- ---------------------------------------------------------------------------
+-- cx_eap_eval_runs：评测运行：一次批量评测的报告留档（门禁依据）
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cx_eap_eval_runs (
+	id VARCHAR(64) NOT NULL COMMENT '运行 ID（er_ + uuid hex）', 
+	agent_name VARCHAR(64) NOT NULL COMMENT '被评测的 Agent', 
+	version INTEGER NOT NULL COMMENT '被评测的发布版本号（0=草稿/未发布）' DEFAULT 0, 
+	`trigger` VARCHAR(16) NOT NULL COMMENT '触发方式：gate（发布门禁）/ manual' DEFAULT 'manual', 
+	level VARCHAR(4) NOT NULL COMMENT '评测级别：L1 / L2' DEFAULT 'L2', 
+	status VARCHAR(16) NOT NULL COMMENT '运行状态：completed / failed' DEFAULT 'completed', 
+	total INTEGER NOT NULL COMMENT '用例总数' DEFAULT 0, 
+	passed INTEGER NOT NULL COMMENT '通过数' DEFAULT 0, 
+	failed INTEGER NOT NULL COMMENT '失败数' DEFAULT 0, 
+	pass_rate FLOAT NOT NULL COMMENT '通过率（0~1）' DEFAULT 0, 
+	duration_ms INTEGER NOT NULL COMMENT '总耗时（毫秒）' DEFAULT 0, 
+	model_id VARCHAR(96) NOT NULL COMMENT '评测用的模型目录 id（复现评测结果用）' DEFAULT '', 
+	detail JSON NOT NULL COMMENT '逐用例明细：case_id/name/scorer/passed/reason/actual/trace_id', 
+	created_by VARCHAR(64) NOT NULL COMMENT '触发人 users.id（gate 为发布操作人）' DEFAULT '', 
+	created_at DATETIME NOT NULL COMMENT '开始时间' DEFAULT (now()), 
+	PRIMARY KEY (id),
+	KEY `ix_cx_eap_eval_runs_agent` (`agent_name`, `created_at`)
+) COMMENT='评测运行：一次批量评测的报告留档（门禁依据）';
+
+-- ---------------------------------------------------------------------------
 -- cx_eap_external_login_challenges：外部登录短期挑战
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS cx_eap_external_login_challenges (
@@ -243,8 +335,8 @@ CREATE TABLE IF NOT EXISTS cx_eap_flow_runs (
 	ok_count INTEGER NOT NULL DEFAULT '0', 
 	failed_count INTEGER NOT NULL DEFAULT '0', 
 	skipped_count INTEGER NOT NULL DEFAULT '0', 
-	mode VARCHAR(16) NOT NULL DEFAULT 'run', 
-	parent_run_id VARCHAR(64) NOT NULL DEFAULT '', 
+	mode VARCHAR(16) NOT NULL COMMENT 'run/rerun/node_test' DEFAULT 'run', 
+	parent_run_id VARCHAR(64) NOT NULL COMMENT '重跑来源' DEFAULT '', 
 	started_at DATETIME NOT NULL DEFAULT (now()), 
 	finished_at DATETIME, 
 	elapsed_ms INTEGER NOT NULL DEFAULT '0', 
@@ -384,6 +476,8 @@ CREATE TABLE IF NOT EXISTS cx_eap_llm_usage (
 	source VARCHAR(32) NOT NULL COMMENT '来源：platform_chat 平台内对话 / external_api 下发 key 的外部调用 / system 内部任务' DEFAULT 'platform_chat', 
 	entry VARCHAR(32) NOT NULL COMMENT '入口：web_chat / openai_compat / skill / cron' DEFAULT 'web_chat', 
 	agent VARCHAR(64) NOT NULL COMMENT 'Agent 名称（历史数据为空）' DEFAULT '', 
+	agent_version INTEGER NOT NULL COMMENT 'Agent 版本号（agent_versions.version_no；0=非 Agent 调用或未发布）' DEFAULT 0, 
+	error_class VARCHAR(32) NOT NULL COMMENT '首因分类（HLD 3.5）：upstream_5xx/timeout/quota_exceeded 等，异常自动聚类用' DEFAULT '', 
 	key_id VARCHAR(64) NOT NULL COMMENT '使用的虚拟 key（api_keys.id），平台内调用为空' DEFAULT '', 
 	key_prefix VARCHAR(32) NOT NULL COMMENT 'key 前缀（便于展示与排查，泄露明文相关性低）' DEFAULT '', 
 	app_id VARCHAR(64) NOT NULL COMMENT '来源应用 apps.id；空 = 平台内对话或未归因（故意不加外键：事实表不为归因字段阻塞写入）' DEFAULT '', 
@@ -397,6 +491,7 @@ CREATE TABLE IF NOT EXISTS cx_eap_llm_usage (
 	prompt_tokens INTEGER NOT NULL COMMENT '输入 token' DEFAULT 0, 
 	completion_tokens INTEGER NOT NULL COMMENT '输出 token' DEFAULT 0, 
 	total_tokens INTEGER NOT NULL COMMENT '合计 token' DEFAULT 0, 
+	cached_tokens INTEGER NOT NULL COMMENT '输入中命中上游前缀缓存的部分（prompt_tokens 的子集）；历史行为 0，命中率按 0 计' DEFAULT 0, 
 	cost FLOAT NOT NULL COMMENT '本次金额（元），按当时单价结算' DEFAULT 0, 
 	price_id VARCHAR(64) NOT NULL COMMENT '结算所用价格行（空=未配价）' DEFAULT '', 
 	estimated BOOL NOT NULL COMMENT 'token 是否为估算值（上游未返回 usage）' DEFAULT false, 
@@ -434,6 +529,7 @@ CREATE TABLE IF NOT EXISTS cx_eap_model_prices (
 	vendor VARCHAR(64) NOT NULL DEFAULT '', 
 	input_per_mtok FLOAT NOT NULL COMMENT '输入单价：元/百万 token' DEFAULT 0, 
 	output_per_mtok FLOAT NOT NULL COMMENT '输出单价：元/百万 token' DEFAULT 0, 
+	input_cache_per_mtok FLOAT NOT NULL COMMENT '缓存命中输入单价：元/百万 token；0 = 未配置（按输入单价结算，不猜测折扣）' DEFAULT 0, 
 	currency VARCHAR(8) NOT NULL DEFAULT 'CNY', 
 	effective_from DATETIME NOT NULL COMMENT '生效时间' DEFAULT (now()), 
 	note VARCHAR(200) NOT NULL COMMENT '来源/备注' DEFAULT '', 
@@ -482,6 +578,7 @@ CREATE TABLE IF NOT EXISTS cx_eap_quota_rules (
 	scope_id VARCHAR(64) NOT NULL COMMENT '作用域对象：vendor_id 或 user_id', 
 	period VARCHAR(8) NOT NULL COMMENT '周期：day / month（UTC 自然日/自然月）' DEFAULT 'day', 
 	token_limit BIGINT NOT NULL COMMENT '本期 token 上限；0 表示不限制' DEFAULT 0, 
+	cost_limit FLOAT NOT NULL COMMENT '本期金额上限（元）；0 表示不限制。部门预算用，只告警不拦截' DEFAULT 0, 
 	alert_pcts TEXT NOT NULL COMMENT '告警阈值百分比（JSON 数组），达到后落一条告警，同一周期同一阈值只报一次' DEFAULT ('[80, 100]'), 
 	enabled BOOL NOT NULL COMMENT '停用后该规则不生效' DEFAULT true, 
 	note VARCHAR(255) NOT NULL COMMENT '备注：为什么设这个额度' DEFAULT '', 
@@ -761,6 +858,8 @@ CREATE TABLE IF NOT EXISTS cx_eap_quota_alerts (
 	threshold_pct INTEGER NOT NULL COMMENT '触发的阈值百分比' DEFAULT 0, 
 	used_tokens BIGINT NOT NULL COMMENT '触发时的已用量' DEFAULT 0, 
 	limit_tokens BIGINT NOT NULL COMMENT '触发时的上限快照' DEFAULT 0, 
+	used_cost FLOAT NOT NULL COMMENT '触发时已用金额（元）；金额类告警用' DEFAULT 0, 
+	limit_cost FLOAT NOT NULL COMMENT '触发时金额上限快照（元）' DEFAULT 0, 
 	level VARCHAR(16) NOT NULL COMMENT '级别：warn（预警）/ block（已拦截）' DEFAULT 'warn', 
 	acknowledged_at DATETIME COMMENT '确认时间；未确认为 NULL', 
 	acknowledged_by VARCHAR(64) COMMENT '确认人 users.id', 
@@ -919,6 +1018,9 @@ CREATE TABLE IF NOT EXISTS cx_eap_model_subscriptions (
 -- ============================================================================
 --   cx_eap_agent_versions KEY        ix_agent_version_name              (`agent_name`, `version`)
 --   cx_eap_agent_versions UNIQUE KEY uk_agent_version                   (`agent_name`, `version`)
+--   cx_eap_alert_events KEY        ix_cx_eap_alert_events_rule        (`rule_id`, `created_at`)
+--   cx_eap_alert_events KEY        ix_cx_eap_alert_events_state       (`state`, `created_at`)
+--   cx_eap_alert_rules KEY        ix_cx_eap_alert_rules_enabled      (`enabled`, `metric`)
 --   cx_eap_approvals   KEY        ix_cx_eap_approvals_match          (`requested_by`, `kind`, `target`, `args_hash`)
 --   cx_eap_approvals   KEY        ix_cx_eap_approvals_requested_by   (`requested_by`)
 --   cx_eap_approvals   KEY        ix_cx_eap_approvals_status         (`status`, `created_at`)
@@ -929,6 +1031,8 @@ CREATE TABLE IF NOT EXISTS cx_eap_model_subscriptions (
 --   cx_eap_departments KEY        ix_cx_eap_dept_parent              (`parent_id`)
 --   cx_eap_dify_apps   KEY        ix_cx_eap_dify_apps_enabled        (`enabled`)
 --   cx_eap_dingtalk_sync_logs KEY        ix_cx_eap_dt_sync_started          (`started_at`)
+--   cx_eap_eval_cases  KEY        ix_cx_eap_eval_cases_agent         (`agent_name`, `level`, `enabled`)
+--   cx_eap_eval_runs   KEY        ix_cx_eap_eval_runs_agent          (`agent_name`, `created_at`)
 --   cx_eap_external_login_challenges KEY        ix_cx_eap_external_login_challenges_expires_at (`expires_at`)
 --   cx_eap_external_spans KEY        ix_cx_eap_ext_span_start           (`start_ns`)
 --   cx_eap_external_spans KEY        ix_cx_eap_ext_span_trace           (`trace_id`)
@@ -988,7 +1092,7 @@ CREATE TABLE IF NOT EXISTS cx_eap_model_subscriptions (
 --   cx_eap_model_subscriptions KEY        ix_cx_eap_sub_user                 (`user_id`, `status`)
 --   cx_eap_model_subscriptions UNIQUE KEY uq_sub_user_model                  (`user_id`, `model_id`)
 
--- 共 45 张业务表
+-- 共 49 张业务表
 
 -- ============================================================================
 -- 附录：框架表（不由 models.py 生成，不在上面的业务表之内）
@@ -1007,4 +1111,4 @@ CREATE TABLE IF NOT EXISTS `alembic_version` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='Alembic 迁移版本记账表（框架表，非业务）：每行一个已应用的迁移版本号，最新版本 = 当前 head';
 
--- 业务表 45 张 + 框架表 1 张 = 实库共 46 张
+-- 业务表 49 张 + 框架表 1 张 = 实库共 50 张

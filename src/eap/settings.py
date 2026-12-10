@@ -100,7 +100,7 @@ class AuthSettings(BaseModel):
 
 
 class OtelSettings(BaseModel):
-    service_namespace: str = "enterprise-agent-platform"
+    service_namespace: str = "enterprise-ai-platform"
     otlp_endpoint: str = ""  # 空 = console exporter（仅 local）
     sample_ratio: float = 0.1
     console: bool = False
@@ -436,7 +436,7 @@ class Settings(BaseSettings):
     )
 
     environment: Environment = "local"
-    app_name: str = "enterprise-agent-platform"
+    app_name: str = "enterprise-ai-platform"
     debug: bool = False
 
     # ---- 服务自身 ----

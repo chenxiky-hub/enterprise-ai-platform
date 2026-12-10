@@ -1,4 +1,4 @@
-# Enterprise Agent Platform — 目标架构（据设计图还原）
+# Enterprise AI Platform — 目标架构（据设计图还原）
 
 - 版本：v0.2（对齐设计图）
 - 还原来源：`composer_2026-10-22_07-28-33-957_c3c0ad.svg`（Mermaid flowchart，2467×2956）

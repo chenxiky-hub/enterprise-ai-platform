@@ -1,4 +1,4 @@
-# 企业 Agent 平台 · 一键起（MySQL + Redis + 5 个服务）
+# 企业 AI 平台 · 一键起（MySQL + Redis + 5 个服务）
 #
 # 用法：
 #   cp .env.docker.example .env   # 填 3 个值：SECRET_KEY / 模型 Key

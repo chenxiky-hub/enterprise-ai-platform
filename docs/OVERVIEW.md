@@ -142,7 +142,7 @@ IFS/SRM/OMS **一行不改**，只通过它们的对外 API 包适配器；不�
 ### 启动
 
 ```bash
-cd D:/project_manage/enterprise-agent-platform
+cd D:/project_manage/enterprise-ai-platform
 ./.venv/Scripts/python.exe scripts/dev.py --lan
 ```
 

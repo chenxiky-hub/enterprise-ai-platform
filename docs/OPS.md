@@ -67,7 +67,7 @@ pythonw  scripts/supervisor.py run --lan --with-dify
 ## 4. 常用命令
 
 ```bash
-cd D:/project_manage/enterprise-agent-platform
+cd D:/project_manage/enterprise-ai-platform
 
 # 注册 / 重装（普通权限即可）
 ./.venv/Scripts/python.exe scripts/service.py install
@@ -134,7 +134,7 @@ cd D:/project_manage/enterprise-agent-platform
 ### 5.2 全部重启（标准四步）
 
 ```bash
-cd D:/project_manage/enterprise-agent-platform
+cd D:/project_manage/enterprise-ai-platform
 
 # ① 停（内部两步：树杀守护带子进程 → 结束任务计划 → 校验端口，残留自动强杀）
 ./.venv/Scripts/python.exe scripts/service.py stop

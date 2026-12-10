@@ -176,7 +176,7 @@ EAP_CHAT__DEFAULT_MODEL=deepseek-chat
 ## 快速开始
 
 ```bash
-cd D:/project_manage/enterprise-agent-platform
+cd D:/project_manage/enterprise-ai-platform
 uv sync
 cp .env.example .env            # 至少改 EAP_AUTH__JWT_SECRET 与 EAP_DB__PASSWORD
 make init-db                    # 建库(MySQL) + seed 权限/角色/用户

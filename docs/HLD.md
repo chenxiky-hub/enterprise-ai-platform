@@ -1,4 +1,4 @@
-# Enterprise Agent Platform — 概要设计（HLD）
+# Enterprise AI Platform — 概要设计（HLD）
 
 版本 v0.1（骨架）· 2026-10-22
 

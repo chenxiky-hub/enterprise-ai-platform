@@ -1,7 +1,7 @@
 [project]
-name = "enterprise-agent-platform"
+name = "enterprise-ai-platform"
 version = "0.85.0"
-description = "企业 Agent 平台骨架：工具契约 / 风险闸门 / 审批落盘 / 可评测单轮循环"
+description = "企业 AI 平台骨架：工具契约 / 风险闸门 / 审批落盘 / 可评测单轮循环"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

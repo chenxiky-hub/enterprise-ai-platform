@@ -613,7 +613,7 @@ wheels = [
 ]
 
 [[package]]
-name = "enterprise-agent-platform"
+name = "enterprise-ai-platform"
 version = "0.85.0"
 source = { editable = "." }
 dependencies = [
